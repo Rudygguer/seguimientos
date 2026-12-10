@@ -88,3 +88,26 @@ describe('datos guardados', () => {
     })
   })
 })
+
+describe('trofeos', () => {
+  it('da uno por medalla, por semana seguida y por sobre', async () => {
+    const { trophiesEarned } = await import('../rewards.js')
+    const log = {}
+    for (let d = 7; d <= 13; d++) log[`2026-12-${String(d).padStart(2, '0')}`] = { a: 1, b: 1 }
+    const data = base({ log, redemptions: [{ id: 's', name: 'Sobre sorpresa', cost: 50, date: '2026-12-13', kind: 'sobre' }] })
+    // medallas: primer paso, día redondo, 3 y 7 días, te lo ganaste = 5; 1 semana; 1 sobre
+    expect(trophiesEarned(data, '2026-12-13')).toBe(7)
+  })
+})
+
+describe('avisos', () => {
+  it('envía solo lo necesario: horas, pendientes de hoy y racha', async () => {
+    const { buildPayload } = await import('../notify.js')
+    const habits = [{ ...agua, reminder: '08:00', name: 'Agua' }, { ...leer, name: 'Leer' }]
+    const data = base({ habits, log: { '2026-12-07': { a: 1, b: 1 }, '2026-12-08': { a: 1 } } })
+    const p = buildPayload(data, '2026-12-08')
+    expect(p.recordatorios).toEqual([{ id: 'a', nombre: 'Agua', hora: '08:00', dias: ALL, meta: 1 }])
+    expect(p.estado).toEqual({ fecha: '2026-12-08', tocan: 2, faltan: 1, pendientes: ['b'], racha: 1 })
+    expect(p.hora_resumen).toBe('21:00')
+  })
+})

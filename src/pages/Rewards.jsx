@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Icon, { PATHS } from '../components/Icon.jsx'
 import RewardSettings from '../components/RewardSettings.jsx'
+import Trophies from '../components/Trophies.jsx'
 import { DAY_NAMES, fromKey, weekday } from '../logic.js'
 import { losesPoints, medals, pointsSummary, punishments, usesRules } from '../rewards.js'
 import { addReward, deleteReward, payPunishment, redeem } from '../store.js'
@@ -153,6 +154,8 @@ export default function Rewards({ data, today }) {
           </ul>
         </section>
       )}
+
+      <Trophies data={data} today={today} balance={points.balance} />
 
       <section>
         <div className="section-head">

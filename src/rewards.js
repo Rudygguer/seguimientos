@@ -9,6 +9,11 @@ export const DEFAULT_SETTINGS = {
   penaltyMode: 'ninguno', // 'ninguno' | 'puntos' | 'castigos' | 'ambos'
   penaltyPoints: 5, // puntos que se pierden por hábito no hecho
   penaltySince: null, // desde qué día se restan puntos (el día en que se activó)
+  summaryTime: '21:00', // aviso de la noche (null = apagado)
+  streakTime: '20:00', // aviso de racha en riesgo (null = apagado)
+  notifEnabled: false,
+  trophyTheme: null, // { id, label, query } (null = el tema por defecto)
+  sobreCost: 50, // puntos de un sobre sorpresa
 }
 
 export const PENALTY_MODES = [
@@ -38,13 +43,17 @@ export function pointsSummary({ habits, log, redemptions, settings }, today) {
   let spent = 0
   let todayEarned = 0
   let streak = 0
+  let weeks = 0
   for (let k = start; k <= today; k = addDays(k, 1)) {
     const day = dayStatus(habits, log, k)
     let gain = day.done * s.pointsPerHabit
     if (day.complete) {
       gain += s.dayBonus
       streak++
-      if (streak % 7 === 0) gain += s.streakBonus
+      if (streak % 7 === 0) {
+        gain += s.streakBonus
+        weeks++
+      }
     } else if (day.due > 0 && k < today) {
       streak = 0
     }
@@ -62,7 +71,7 @@ export function pointsSummary({ habits, log, redemptions, settings }, today) {
     spent += cost
     balance = Math.max(0, balance - cost)
   }
-  return { balance, earned, lost, spent, todayEarned }
+  return { balance, earned, lost, spent, todayEarned, weeks }
 }
 
 /**
@@ -128,4 +137,15 @@ export function medals({ habits, log, redemptions, ruleDone }, today) {
     const value = Math.min(values[m.kind], m.goal)
     return { ...m, value, unlocked: value >= m.goal }
   })
+}
+
+/**
+ * Trofeos (imágenes) ganados: uno por cada medalla, uno por cada 7 días seguidos
+ * con todo hecho y uno por cada sobre sorpresa comprado.
+ */
+export function trophiesEarned(data, today) {
+  const medalCount = medals(data, today).filter((m) => m.unlocked).length
+  const { weeks } = pointsSummary(data, today)
+  const sobres = data.redemptions.filter((r) => r.kind === 'sobre').length
+  return medalCount + weeks + sobres
 }

@@ -26,7 +26,7 @@ function write(key, value) {
   }
 }
 
-const EMPTY_EXTRAS = { rewards: [], redemptions: [], rules: [], ruleDone: {}, settings: {} }
+const EMPTY_EXTRAS = { rewards: [], redemptions: [], rules: [], ruleDone: {}, settings: {}, trophies: [] }
 
 function load() {
   const extras = { ...EMPTY_EXTRAS, ...read(EXTRAS, {}) }
@@ -50,8 +50,8 @@ function commit(change) {
   state = { ...state, ...change }
   write(HABITS, state.habits)
   write(LOG, state.log)
-  const { rewards, redemptions, rules, ruleDone, settings } = state
-  write(EXTRAS, { rewards, redemptions, rules, ruleDone, settings })
+  const { rewards, redemptions, rules, ruleDone, settings, trophies } = state
+  write(EXTRAS, { rewards, redemptions, rules, ruleDone, settings, trophies })
   for (const l of listeners) l()
 }
 
@@ -96,6 +96,7 @@ export function saveHabit(habit) {
     color: habit.color,
     days: [...habit.days].sort(),
     target: clamp(habit.target, 1, 99),
+    reminder: /^\d{2}:\d{2}$/.test(habit.reminder || '') ? habit.reminder : null,
   }
   if (habit.id) {
     commit({ habits: state.habits.map((h) => (h.id === habit.id ? { ...h, ...clean } : h)) })
@@ -139,8 +140,9 @@ export function deleteReward(id) {
   commit({ rewards: state.rewards.filter((r) => r.id !== id) })
 }
 
-export function redeem(reward) {
-  const entry = { id: newId(), name: reward.name, cost: reward.cost, date: dateKey() }
+/** Canjea un premio. `kind: 'sobre'` es un sobre sorpresa (da un trofeo). */
+export function redeem(reward, kind = 'premio') {
+  const entry = { id: newId(), name: reward.name, cost: reward.cost, date: dateKey(), kind }
   commit({ redemptions: [...state.redemptions, entry] })
 }
 
@@ -165,4 +167,10 @@ export function updateSettings(change) {
   if (!losesPoints(settings)) settings.penaltySince = null
   else if (!settings.penaltySince) settings.penaltySince = dateKey()
   commit({ settings })
+}
+
+// ---------- Trofeos ----------
+
+export function addTrophy(trophy) {
+  commit({ trophies: [...state.trophies, { ...trophy, date: dateKey() }] })
 }

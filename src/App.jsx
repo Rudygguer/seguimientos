@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import HabitEditor from './components/HabitEditor.jsx'
+import NotificationSettings from './components/NotificationSettings.jsx'
 import Icon, { PATHS } from './components/Icon.jsx'
 import { dateKey } from './logic.js'
 import Habits from './pages/Habits.jsx'
 import Progress from './pages/Progress.jsx'
 import Rewards from './pages/Rewards.jsx'
 import Today from './pages/Today.jsx'
+import { syncNotifications } from './notify.js'
 import { blankHabit, useStore } from './store.js'
 
 const TABS = [
@@ -36,6 +38,15 @@ export default function App() {
   const today = useToday()
   const [tab, setTab] = useState('hoy')
   const [editing, setEditing] = useState(null)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const notifOn = data.settings.notifEnabled
+
+  // Con avisos activados, mantiene al servidor al día (qué falta hoy, horas, racha).
+  useEffect(() => {
+    if (!notifOn) return
+    const t = setTimeout(() => syncNotifications(data, today).catch(() => {}), 1500)
+    return () => clearTimeout(t)
+  }, [data, today, notifOn])
 
   const openNew = () => setEditing(blankHabit())
   const close = useCallback(() => setEditing(null), [])
@@ -51,7 +62,15 @@ export default function App() {
         {tab === 'hoy' && <Today data={data} today={today} onNew={openNew} onGo={change} />}
         {tab === 'progreso' && <Progress habits={habits} log={log} today={today} />}
         {tab === 'premios' && <Rewards data={data} today={today} />}
-        {tab === 'habitos' && <Habits habits={habits} onNew={openNew} onEdit={setEditing} />}
+        {tab === 'habitos' && (
+          <Habits
+            habits={habits}
+            onNew={openNew}
+            onEdit={setEditing}
+            onNotifications={() => setNotifOpen(true)}
+            notifOn={notifOn}
+          />
+        )}
       </main>
 
       <nav className="nav" aria-label="Secciones">
@@ -70,6 +89,7 @@ export default function App() {
       </nav>
 
       {editing && <HabitEditor habit={editing} onClose={close} />}
+      {notifOpen && <NotificationSettings data={data} onClose={() => setNotifOpen(false)} />}
     </div>
   )
 }

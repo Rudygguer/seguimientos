@@ -3,7 +3,7 @@ import InstallButton from '../components/InstallButton.jsx'
 import { frequencyLabel } from '../logic.js'
 import { colorOf } from '../theme.js'
 
-export default function Habits({ habits, onNew, onEdit }) {
+export default function Habits({ habits, onNew, onEdit, onNotifications, notifOn }) {
   return (
     <>
       <header className="top">
@@ -35,6 +35,7 @@ export default function Habits({ habits, onNew, onEdit }) {
                     <span className="muted">
                       {frequencyLabel(h.days)}
                       {h.target > 1 && ` · ${h.target} veces al día`}
+                      {h.reminder && ` · Aviso ${h.reminder}`}
                     </span>
                   </span>
                   <span className="row-edit" aria-hidden="true">
@@ -46,6 +47,15 @@ export default function Habits({ habits, onNew, onEdit }) {
           })}
         </ul>
       )}
+      <button className="habit-row" onClick={onNotifications}>
+        <span className="install-logo" aria-hidden="true">
+          <Icon d={PATHS.bell} size={22} />
+        </span>
+        <span className="card-title">
+          <span className="row-name">Notificaciones</span>
+          <span className="muted">{notifOn ? 'Activadas' : 'Recordatorios, resumen de la noche y racha'}</span>
+        </span>
+      </button>
       <InstallButton />
       <p className="hint center">Tus datos se guardan solo en este celular.</p>
     </>

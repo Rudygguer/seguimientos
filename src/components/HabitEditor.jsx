@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { DAY_LETTERS, DAY_NAMES } from '../logic.js'
-import { deleteHabit, saveHabit } from '../store.js'
+import { deleteHabit, saveHabit, useStore } from '../store.js'
 import { COLORS, COLOR_NAMES, ICON_GROUPS, colorOf } from '../theme.js'
 import Icon from './Icon.jsx'
-import Sheet, { Stepper } from './Sheet.jsx'
+import Sheet, { Stepper, Switch } from './Sheet.jsx'
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
 
 /** Hoja inferior para crear o editar un hábito. */
 export default function HabitEditor({ habit, onClose }) {
-  const [draft, setDraft] = useState({ target: 1, ...habit })
+  const [draft, setDraft] = useState({ target: 1, reminder: null, ...habit })
+  const { settings } = useStore()
   const nameRef = useRef(null)
   const editing = Boolean(habit.id)
   const color = colorOf(draft.color)
@@ -78,6 +79,32 @@ export default function HabitEditor({ habit, onClose }) {
               ? 'Se marca con un toque.'
               : `Cada toque suma 1. Cuenta como hecho al llegar a ${draft.target}.`}
           </p>
+        </div>
+
+        <div className="field">
+          <div className="settings-box">
+            <Switch
+              label="Recordarme"
+              hint="Te llega un aviso a esa hora si aún no lo has hecho"
+              checked={Boolean(draft.reminder)}
+              onChange={(v) => set({ reminder: v ? '08:00' : null })}
+            />
+            {draft.reminder && (
+              <div className="time-row">
+                A las{' '}
+                <input
+                  type="time"
+                  className="time-input"
+                  aria-label="Hora del recordatorio"
+                  value={draft.reminder}
+                  onChange={(e) => e.target.value && set({ reminder: e.target.value })}
+                />
+              </div>
+            )}
+          </div>
+          {draft.reminder && !settings.notifEnabled && (
+            <p className="hint">Para que te lleguen, activa las notificaciones en Hábitos › Notificaciones.</p>
+          )}
         </div>
 
         <fieldset className="field">

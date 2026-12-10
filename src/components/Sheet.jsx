@@ -58,3 +58,25 @@ export function Stepper({ label, value, onChange, min = 0, max = 999, step = 1, 
     </div>
   )
 }
+
+/** Interruptor de encendido/apagado. */
+export function Switch({ label, checked, onChange, hint }) {
+  return (
+    <div className="switch-row">
+      <span className="card-title">
+        <span className="stepper-label">{label}</span>
+        {hint && <span className="muted">{hint}</span>}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        className={`switch${checked ? ' on' : ''}`}
+        onClick={() => onChange(!checked)}
+      >
+        <span />
+      </button>
+    </div>
+  )
+}
