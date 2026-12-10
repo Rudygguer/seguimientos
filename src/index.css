@@ -187,6 +187,56 @@ main {
 .heat { aspect-ratio: 1; border-radius: 6px; max-height: 34px; }
 .heat-today { outline: 2px solid var(--texto); outline-offset: 1px; }
 
+/* Progreso: tabla con todos los hábitos */
+.segmented-sm { padding: 3px; gap: 3px; border-radius: 12px; align-self: center; }
+.segmented-sm button { height: 32px; padding: 0 10px; font-size: 13px; border-radius: 9px; }
+.ptable { gap: 6px; padding: 12px; }
+.prow-wrap { display: flex; flex-direction: column; }
+.prow {
+  display: grid;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 3px 0;
+  border-radius: 10px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.ptable-30 .prow { gap: 2px; }
+.prow[aria-expanded='true'] { background: #F4F1FF; }
+.prow-head { padding: 0 0 2px; }
+.phead { display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 700; color: var(--suave); line-height: 1.2; }
+.phead b { font-size: 12px; color: var(--texto); }
+.phead-today, .phead-today b { color: var(--morado); }
+.phead-range { grid-column: 2 / -1; display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--suave); }
+.prow-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.prow-icon { width: 30px; height: 30px; flex: none; border-radius: 10px; display: grid; place-items: center; }
+.prow-icon svg { width: 18px; height: 18px; }
+.prow-text { display: flex; flex-direction: column; min-width: 0; }
+.prow-title {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.prow-streak { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; color: var(--suave); }
+.prow-streak svg { width: 12px; height: 12px; color: #E8590C; }
+.pcell { aspect-ratio: 1; border-radius: 7px; }
+.ptable-30 .pcell { aspect-ratio: auto; height: 22px; border-radius: 3px; }
+.pcell-today { outline: 2px solid var(--texto); outline-offset: 1px; }
+.ptable-30 .pcell-today { outline-width: 1.5px; }
+.prow-detail { padding: 10px 4px 12px; display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid #EEEAF8; margin-bottom: 4px; }
+.prow-detail .heatmap { margin-top: 8px; }
+.prow-detail-title { margin: 0; font-weight: 800; }
+.prow-detail .muted { margin: 0; }
+
 /* ---------- Lista de hábitos ---------- */
 .habit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .habit-row {
@@ -312,17 +362,18 @@ main {
   display: grid;
   place-items: center;
 }
-.color-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.color-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
 .color-choice {
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
+  width: 100%;
+  aspect-ratio: 1;
+  max-width: 52px;
+  border-radius: 14px;
   border: 3px solid transparent;
   display: grid;
   place-items: center;
   padding: 0;
 }
-.color-choice span { width: 18px; height: 18px; border-radius: 6px; }
+.color-choice span { width: 40%; height: 40%; border-radius: 5px; }
 .segmented { display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-radius: 14px; padding: 4px; gap: 4px; }
 .segmented button { height: 42px; border: none; border-radius: 11px; background: transparent; font-weight: 800; color: var(--suave); }
 .segmented button[aria-pressed='true'] { background: var(--morado); color: #fff; }

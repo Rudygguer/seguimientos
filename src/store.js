@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { dateKey, normalizeLog } from './logic.js'
 import { DEFAULT_SETTINGS, losesPoints } from './rewards.js'
-import { COLOR_NAMES, ICON_NAMES } from './theme.js'
+import { DEFAULT_COLORS, ICON_NAMES } from './theme.js'
 
 const HABITS = 'habitos.lista.v1'
 const LOG = 'habitos.registro.v1'
@@ -83,7 +83,7 @@ export function blankHabit() {
   return {
     name: '',
     icon: ICON_NAMES[0],
-    color: COLOR_NAMES[state.habits.length % COLOR_NAMES.length],
+    color: DEFAULT_COLORS[state.habits.length % DEFAULT_COLORS.length],
     days: [0, 1, 2, 3, 4, 5, 6],
     target: 1,
   }

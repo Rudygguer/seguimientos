@@ -1,14 +1,27 @@
 // Colores e íconos que se pueden elegir para cada hábito (estilo "vibrante").
 
+// Las claves se guardan en cada hábito: no cambiarlas.
 export const COLORS = {
-  azul: { bg: '#D9EAFF', ink: '#1F5FB8', label: 'Azul' },
+  rojo: { bg: '#FFD9D9', ink: '#B3261E', label: 'Rojo' },
+  coral: { bg: '#FFE1DA', ink: '#C0392B', label: 'Coral' },
   naranja: { bg: '#FFE2D1', ink: '#B4481A', label: 'Naranja' },
-  verde: { bg: '#D3F3E1', ink: '#1C7A4A', label: 'Verde' },
   amarillo: { bg: '#FFF0BF', ink: '#8A6400', label: 'Amarillo' },
-  rosa: { bg: '#FFDDEA', ink: '#B02A62', label: 'Rosa' },
+  lima: { bg: '#E9F6C8', ink: '#4D6B0E', label: 'Lima' },
+  verde: { bg: '#D3F3E1', ink: '#1C7A4A', label: 'Verde' },
+  menta: { bg: '#D2F5EB', ink: '#0F7259', label: 'Menta' },
+  turquesa: { bg: '#CDEFF2', ink: '#0B6B75', label: 'Turquesa' },
+  cian: { bg: '#D4F0FF', ink: '#0A6696', label: 'Cian' },
+  azul: { bg: '#D9EAFF', ink: '#1F5FB8', label: 'Azul' },
+  indigo: { bg: '#DDE0FF', ink: '#3342B0', label: 'Índigo' },
   morado: { bg: '#E6DEFF', ink: '#5B3FD9', label: 'Morado' },
+  lavanda: { bg: '#F1E2FF', ink: '#7D35B8', label: 'Lavanda' },
+  rosa: { bg: '#FFDDEA', ink: '#B02A62', label: 'Rosa' },
+  cafe: { bg: '#F0E1D3', ink: '#7A4A26', label: 'Café' },
+  gris: { bg: '#E7E6EE', ink: '#4D4B5E', label: 'Gris' },
 }
 export const COLOR_NAMES = Object.keys(COLORS)
+/** Orden en que se proponen colores a los hábitos nuevos (bien distintos entre sí). */
+export const DEFAULT_COLORS = ['azul', 'naranja', 'verde', 'rosa', 'morado', 'amarillo', 'turquesa', 'coral', 'lima', 'indigo', 'lavanda', 'menta', 'cian', 'rojo', 'cafe', 'gris']
 
 /** Trazo de un círculo, para combinarlo con otros trazos en un solo path. */
 const circle = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`
