@@ -39,3 +39,7 @@ npm run build    # versión para publicar (carpeta dist/)
 - `src/trophies.js`: temas, búsqueda y guardado de imágenes de la galería; `src/imagestore.js`: copias de las fotos en el celular.
 - `supabase/`: tablas, cron, la función `habitos-avisos` que envía los avisos y `habitos-imagenes` que busca y descarga las fotos (proyecto `crochet`, tablas `habitos_*`). Para buscar en toda la web, la clave de Brave Search va en Supabase › Edge Functions › Secrets como `BRAVE_API_KEY`.
 - `public/`: ícono, manifiesto para instalarla y `sw.js` para que abra sin internet y muestre los avisos.
+
+## Minijuegos
+
+`public/minijuegos/index.html` es una página aparte (un solo archivo, sin dependencias) con 8 minijuegos para el celular: Atrapa al topo, Memoria, Serpiente, Reflejos, Cálculo rápido, Secuencia de colores, Tres en raya y Lluvia de frutas. Los récords se guardan en el navegador. Se abre en `minijuegos/` (en desarrollo: `npm run dev` y luego `/minijuegos/index.html`).
