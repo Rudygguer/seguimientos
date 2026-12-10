@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { DAY_LETTERS, DAY_NAMES } from '../logic.js'
 import { deleteHabit, saveHabit } from '../store.js'
-import { COLORS, COLOR_NAMES, ICONS, ICON_NAMES, colorOf } from '../theme.js'
-import Icon, { PATHS } from './Icon.jsx'
+import { COLORS, COLOR_NAMES, ICON_GROUPS, colorOf } from '../theme.js'
+import Icon from './Icon.jsx'
+import Sheet, { Stepper } from './Sheet.jsx'
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
 
 /** Hoja inferior para crear o editar un hábito. */
 export default function HabitEditor({ habit, onClose }) {
-  const [draft, setDraft] = useState(habit)
+  const [draft, setDraft] = useState({ target: 1, ...habit })
   const nameRef = useRef(null)
   const editing = Boolean(habit.id)
   const color = colorOf(draft.color)
@@ -17,14 +18,7 @@ export default function HabitEditor({ habit, onClose }) {
 
   useEffect(() => {
     if (!editing) nameRef.current?.focus()
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
-    }
-  }, [editing, onClose])
+  }, [editing])
 
   const set = (change) => setDraft((d) => ({ ...d, ...change }))
   const toggleDay = (i) =>
@@ -45,27 +39,18 @@ export default function HabitEditor({ habit, onClose }) {
   }
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <form
-        className="sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="editor-title"
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={submit}
-      >
-        <div className="sheet-head">
-          <h2 id="editor-title">{editing ? 'Editar hábito' : 'Nuevo hábito'}</h2>
-          <button type="button" className="icon-btn" aria-label="Cerrar" onClick={onClose}>
-            <Icon d={PATHS.close} />
-          </button>
-        </div>
-
+    <Sheet title={editing ? 'Editar hábito' : 'Nuevo hábito'} onClose={onClose}>
+      <form className="sheet-body" onSubmit={submit}>
         <div className="preview" style={{ background: color.bg }}>
           <span className="tile-icon" style={{ color: color.ink }}>
             <Icon name={draft.icon} />
           </span>
           <span className="preview-name">{draft.name.trim() || 'Tu hábito'}</span>
+          {draft.target > 1 && (
+            <span className="preview-count" style={{ color: color.ink }}>
+              0/{draft.target}
+            </span>
+          )}
         </div>
 
         <label className="field">
@@ -75,28 +60,51 @@ export default function HabitEditor({ habit, onClose }) {
             type="text"
             value={draft.name}
             maxLength={40}
-            placeholder="Ej.: Beber 2 L de agua"
+            placeholder="Ej.: Beber 8 vasos de agua"
             onChange={(e) => set({ name: e.target.value })}
           />
         </label>
 
+        <div className="field">
+          <Stepper
+            label="¿Cuántas veces al día?"
+            value={draft.target}
+            min={1}
+            max={99}
+            onChange={(target) => set({ target })}
+          />
+          <p className="hint">
+            {draft.target === 1
+              ? 'Se marca con un toque.'
+              : `Cada toque suma 1. Cuenta como hecho al llegar a ${draft.target}.`}
+          </p>
+        </div>
+
         <fieldset className="field">
           <legend className="field-label">Ícono</legend>
-          <div className="icon-grid">
-            {ICON_NAMES.map((n) => (
-              <button
-                key={n}
-                type="button"
-                className="choice icon-choice"
-                aria-label={ICONS[n].label}
-                aria-pressed={draft.icon === n}
-                style={draft.icon === n ? { background: color.bg, color: color.ink, borderColor: color.ink } : undefined}
-                onClick={() => set({ icon: n })}
-              >
-                <Icon name={n} size={22} />
-              </button>
-            ))}
-          </div>
+          {ICON_GROUPS.map((g) => (
+            <div key={g.label} className="icon-group">
+              <span className="icon-group-label">{g.label}</span>
+              <div className="icon-grid">
+                {Object.entries(g.icons).map(([n, icon]) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className="choice icon-choice"
+                    aria-label={icon.label}
+                    title={icon.label}
+                    aria-pressed={draft.icon === n}
+                    style={
+                      draft.icon === n ? { background: color.bg, color: color.ink, borderColor: color.ink } : undefined
+                    }
+                    onClick={() => set({ icon: n })}
+                  >
+                    <Icon name={n} size={22} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </fieldset>
 
         <fieldset className="field">
@@ -124,11 +132,7 @@ export default function HabitEditor({ habit, onClose }) {
             <button type="button" aria-pressed={everyDay} onClick={() => set({ days: ALL_DAYS })}>
               Todos los días
             </button>
-            <button
-              type="button"
-              aria-pressed={!everyDay}
-              onClick={() => everyDay && set({ days: [0, 1, 2, 3, 4] })}
-            >
+            <button type="button" aria-pressed={!everyDay} onClick={() => everyDay && set({ days: [0, 1, 2, 3, 4] })}>
               Algunos días
             </button>
           </div>
@@ -162,6 +166,6 @@ export default function HabitEditor({ habit, onClose }) {
           </button>
         </div>
       </form>
-    </div>
+    </Sheet>
   )
 }

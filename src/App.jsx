@@ -4,12 +4,14 @@ import Icon, { PATHS } from './components/Icon.jsx'
 import { dateKey } from './logic.js'
 import Habits from './pages/Habits.jsx'
 import Progress from './pages/Progress.jsx'
+import Rewards from './pages/Rewards.jsx'
 import Today from './pages/Today.jsx'
 import { blankHabit, useStore } from './store.js'
 
 const TABS = [
   { id: 'hoy', label: 'Hoy', icon: PATHS.home },
   { id: 'progreso', label: 'Progreso', icon: PATHS.chart },
+  { id: 'premios', label: 'Premios', icon: PATHS.premio },
   { id: 'habitos', label: 'Hábitos', icon: PATHS.list },
 ]
 
@@ -29,7 +31,8 @@ function useToday() {
 }
 
 export default function App() {
-  const { habits, log } = useStore()
+  const data = useStore()
+  const { habits, log } = data
   const today = useToday()
   const [tab, setTab] = useState('hoy')
   const [editing, setEditing] = useState(null)
@@ -45,8 +48,9 @@ export default function App() {
   return (
     <div className="app">
       <main>
-        {tab === 'hoy' && <Today habits={habits} log={log} today={today} onNew={openNew} />}
+        {tab === 'hoy' && <Today data={data} today={today} onNew={openNew} onGo={change} />}
         {tab === 'progreso' && <Progress habits={habits} log={log} today={today} />}
+        {tab === 'premios' && <Rewards data={data} today={today} />}
         {tab === 'habitos' && <Habits habits={habits} onNew={openNew} onEdit={setEditing} />}
       </main>
 

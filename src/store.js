@@ -1,11 +1,13 @@
-// Guardado de los hábitos y de lo que marcas cada día. Todo se queda en el
-// navegador del celular (localStorage); no se envía a ningún servidor.
+// Guardado de los hábitos, lo que marcas cada día, premios y castigos. Todo se
+// queda en el navegador del celular (localStorage); no se envía a ningún servidor.
 import { useSyncExternalStore } from 'react'
-import { dateKey } from './logic.js'
+import { dateKey, normalizeLog } from './logic.js'
+import { DEFAULT_SETTINGS, losesPoints } from './rewards.js'
 import { COLOR_NAMES, ICON_NAMES } from './theme.js'
 
 const HABITS = 'habitos.lista.v1'
 const LOG = 'habitos.registro.v1'
+const EXTRAS = 'habitos.premios.v1'
 
 function read(key, fallback) {
   try {
@@ -24,14 +26,32 @@ function write(key, value) {
   }
 }
 
-// state = { habits: [{ id, name, icon, color, days: [0..6], createdAt }], log: { 'AAAA-MM-DD': [id] } }
-let state = { habits: read(HABITS, []), log: read(LOG, {}) }
+const EMPTY_EXTRAS = { rewards: [], redemptions: [], rules: [], ruleDone: {}, settings: {} }
+
+function load() {
+  const extras = { ...EMPTY_EXTRAS, ...read(EXTRAS, {}) }
+  return {
+    habits: read(HABITS, []),
+    log: normalizeLog(read(LOG, {})),
+    ...extras,
+    settings: { ...DEFAULT_SETTINGS, ...extras.settings },
+  }
+}
+
+// state = { habits: [{ id, name, icon, color, days: [0..6], target, createdAt }],
+//           log: { 'AAAA-MM-DD': { id: veces } },
+//           rewards: [{ id, name, cost }], redemptions: [{ id, name, cost, date }],
+//           rules: [{ id, text, habitId, days, createdAt }], ruleDone: { clave: fecha },
+//           settings: DEFAULT_SETTINGS }
+let state = load()
 const listeners = new Set()
 
-function commit(next) {
-  state = next
+function commit(change) {
+  state = { ...state, ...change }
   write(HABITS, state.habits)
   write(LOG, state.log)
+  const { rewards, redemptions, rules, ruleDone, settings } = state
+  write(EXTRAS, { rewards, redemptions, rules, ruleDone, settings })
   for (const l of listeners) l()
 }
 
@@ -42,8 +62,8 @@ function subscribe(l) {
 
 // Si la app está abierta en dos pestañas, se mantienen iguales.
 window.addEventListener('storage', (e) => {
-  if (e.key !== HABITS && e.key !== LOG) return
-  state = { habits: read(HABITS, []), log: read(LOG, {}) }
+  if (![HABITS, LOG, EXTRAS].includes(e.key)) return
+  state = load()
   for (const l of listeners) l()
 })
 
@@ -54,6 +74,10 @@ const newId = () =>
     ? crypto.randomUUID()
     : Date.now().toString(36) + Math.random().toString(36).slice(2)
 
+const clamp = (n, min, max) => Math.min(max, Math.max(min, Math.round(Number(n) || 0)))
+
+// ---------- Hábitos ----------
+
 /** Valores para un hábito nuevo: el color va rotando para que no se repitan. */
 export function blankHabit() {
   return {
@@ -61,34 +85,84 @@ export function blankHabit() {
     icon: ICON_NAMES[0],
     color: COLOR_NAMES[state.habits.length % COLOR_NAMES.length],
     days: [0, 1, 2, 3, 4, 5, 6],
+    target: 1,
   }
 }
 
 export function saveHabit(habit) {
-  const clean = { name: habit.name.trim(), icon: habit.icon, color: habit.color, days: [...habit.days].sort() }
+  const clean = {
+    name: habit.name.trim(),
+    icon: habit.icon,
+    color: habit.color,
+    days: [...habit.days].sort(),
+    target: clamp(habit.target, 1, 99),
+  }
   if (habit.id) {
-    commit({ ...state, habits: state.habits.map((h) => (h.id === habit.id ? { ...h, ...clean } : h)) })
+    commit({ habits: state.habits.map((h) => (h.id === habit.id ? { ...h, ...clean } : h)) })
   } else {
-    const created = { id: newId(), createdAt: dateKey(), ...clean }
-    commit({ ...state, habits: [...state.habits, created] })
+    commit({ habits: [...state.habits, { id: newId(), createdAt: dateKey(), ...clean }] })
   }
 }
 
 export function deleteHabit(id) {
   const log = {}
-  for (const [k, ids] of Object.entries(state.log)) {
-    const rest = ids.filter((x) => x !== id)
-    if (rest.length) log[k] = rest
+  for (const [k, counts] of Object.entries(state.log)) {
+    const { [id]: _, ...rest } = counts
+    if (Object.keys(rest).length) log[k] = rest
   }
-  commit({ habits: state.habits.filter((h) => h.id !== id), log })
+  commit({
+    habits: state.habits.filter((h) => h.id !== id),
+    log,
+    rules: state.rules.filter((r) => r.habitId !== id),
+  })
 }
 
-/** Marca o desmarca un hábito en un día. */
-export function toggleDone(id, k) {
-  const ids = state.log[k] || []
-  const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
+/** Cambia cuántas veces se hizo un hábito un día (entre 0 y su meta). */
+export function setCount(habit, k, n) {
+  const value = clamp(n, 0, habit.target || 1)
+  const day = { ...(state.log[k] || {}) }
+  if (value) day[habit.id] = value
+  else delete day[habit.id]
   const log = { ...state.log }
-  if (next.length) log[k] = next
+  if (Object.keys(day).length) log[k] = day
   else delete log[k]
-  commit({ ...state, log })
+  commit({ log })
+}
+
+// ---------- Premios ----------
+
+export function addReward(name, cost) {
+  commit({ rewards: [...state.rewards, { id: newId(), name: name.trim(), cost: clamp(cost, 1, 100000) }] })
+}
+
+export function deleteReward(id) {
+  commit({ rewards: state.rewards.filter((r) => r.id !== id) })
+}
+
+export function redeem(reward) {
+  const entry = { id: newId(), name: reward.name, cost: reward.cost, date: dateKey() }
+  commit({ redemptions: [...state.redemptions, entry] })
+}
+
+// ---------- Castigos y ajustes ----------
+
+export function addRule({ text, habitId, days }) {
+  const rule = { id: newId(), text: text.trim(), habitId: habitId || null, days: clamp(days, 1, 30), createdAt: dateKey() }
+  commit({ rules: [...state.rules, rule] })
+}
+
+export function deleteRule(id) {
+  commit({ rules: state.rules.filter((r) => r.id !== id) })
+}
+
+export function payPunishment(key) {
+  commit({ ruleDone: { ...state.ruleDone, [key]: dateKey() } })
+}
+
+export function updateSettings(change) {
+  const settings = { ...state.settings, ...change }
+  // Perder puntos solo cuenta desde el día en que se activa, nunca hacia atrás.
+  if (!losesPoints(settings)) settings.penaltySince = null
+  else if (!settings.penaltySince) settings.penaltySince = dateKey()
+  commit({ settings })
 }

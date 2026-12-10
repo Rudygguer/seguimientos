@@ -18,6 +18,15 @@ export function addDays(k, n) {
   return dateKey(d)
 }
 
+/** La primera versión guardaba cada día como lista de ids; ahora es { id: veces }. */
+export function normalizeLog(raw) {
+  const log = {}
+  for (const [k, v] of Object.entries(raw || {})) {
+    log[k] = Array.isArray(v) ? Object.fromEntries(v.map((id) => [id, 1])) : v
+  }
+  return log
+}
+
 /** Día de la semana con 0 = lunes … 6 = domingo. */
 export function weekday(k) {
   return (fromKey(k).getDay() + 6) % 7
@@ -31,18 +40,27 @@ export function isDue(habit, k) {
   return k >= habit.createdAt && habit.days.includes(weekday(k))
 }
 
-export function isDone(log, habitId, k) {
-  return (log[k] || []).includes(habitId)
+/** Cuántas veces se marcó un hábito ese día. El registro es { 'AAAA-MM-DD': { id: veces } }. */
+export function countOf(log, habitId, k) {
+  return log[k]?.[habitId] || 0
+}
+
+/** Veces al día que pide el hábito (1 si no se indicó). */
+export const targetOf = (habit) => habit.target || 1
+
+/** ¿Llegó a la meta del día? */
+export function isDone(log, habit, k) {
+  return countOf(log, habit.id, k) >= targetOf(habit)
 }
 
 /** Racha de un hábito: días que le tocaban, seguidos, cumplidos. Hoy sin marcar no la rompe. */
 export function habitStreak(habit, log, today) {
   let k = today
-  if (isDue(habit, k) && !isDone(log, habit.id, k)) k = addDays(k, -1)
+  if (isDue(habit, k) && !isDone(log, habit, k)) k = addDays(k, -1)
   let n = 0
   while (k >= habit.createdAt) {
     if (isDue(habit, k)) {
-      if (!isDone(log, habit.id, k)) break
+      if (!isDone(log, habit, k)) break
       n++
     }
     k = addDays(k, -1)
@@ -55,7 +73,7 @@ export function bestHabitStreak(habit, log, today) {
   let cur = 0
   for (let k = habit.createdAt; k <= today; k = addDays(k, 1)) {
     if (!isDue(habit, k)) continue
-    if (isDone(log, habit.id, k)) best = Math.max(best, ++cur)
+    if (isDone(log, habit, k)) best = Math.max(best, ++cur)
     else if (k !== today) cur = 0
   }
   return best
@@ -64,11 +82,11 @@ export function bestHabitStreak(habit, log, today) {
 /** Cuántos hábitos tocaban y cuántos se hicieron ese día. */
 export function dayStatus(habits, log, k) {
   const due = habits.filter((h) => isDue(h, k))
-  const done = due.filter((h) => isDone(log, h.id, k)).length
+  const done = due.filter((h) => isDone(log, h, k)).length
   return { due: due.length, done, complete: due.length > 0 && done === due.length }
 }
 
-function firstDay(habits) {
+export function firstDay(habits) {
   return habits.reduce((min, h) => (h.createdAt < min ? h.createdAt : min), '9999-12-31')
 }
 

@@ -4,9 +4,11 @@ import {
   bestHabitStreak,
   bestOverallStreak,
   completionRate,
+  countOf,
   dayStatus,
   frequencyLabel,
   habitStreak,
+  isDone,
   isDue,
   overallStreak,
   recentWeeks,
@@ -22,7 +24,7 @@ const correr = { id: 'c', createdAt: '2026-12-01', days: [0, 2, 4] }
 /** Registro con los días indicados marcados para un hábito. */
 function logWith(entries) {
   const log = {}
-  for (const [id, keys] of Object.entries(entries)) for (const k of keys) (log[k] ||= []).push(id)
+  for (const [id, keys] of Object.entries(entries)) for (const k of keys) (log[k] ||= {})[id] = 1
   return log
 }
 
@@ -80,6 +82,16 @@ describe('rachas por hábito', () => {
   it('guarda la mejor racha', () => {
     const log = logWith({ a: ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-05', '2026-12-06'] })
     expect(bestHabitStreak(agua, log, '2026-12-06')).toBe(3)
+  })
+})
+
+describe('varias veces al día', () => {
+  const vasos = { id: 'v', createdAt: '2026-12-01', days: ALL, target: 8 }
+
+  it('solo cuenta como hecho al llegar a la meta', () => {
+    expect(isDone({ '2026-12-10': { v: 5 } }, vasos, '2026-12-10')).toBe(false)
+    expect(isDone({ '2026-12-10': { v: 8 } }, vasos, '2026-12-10')).toBe(true)
+    expect(countOf({ '2026-12-10': { v: 5 } }, 'v', '2026-12-10')).toBe(5)
   })
 })
 

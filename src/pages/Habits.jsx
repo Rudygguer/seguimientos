@@ -31,7 +31,10 @@ export default function Habits({ habits, onNew, onEdit }) {
                   </span>
                   <span className="card-title">
                     <span className="row-name">{h.name}</span>
-                    <span className="muted">{frequencyLabel(h.days)}</span>
+                    <span className="muted">
+                      {frequencyLabel(h.days)}
+                      {h.target > 1 && ` · ${h.target} veces al día`}
+                    </span>
                   </span>
                   <span className="row-edit" aria-hidden="true">
                     <Icon d={PATHS.edit} size={18} />

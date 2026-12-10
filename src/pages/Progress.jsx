@@ -5,6 +5,7 @@ import {
   bestHabitStreak,
   bestOverallStreak,
   completionRate,
+  countOf,
   fromKey,
   habitStreak,
   isDone,
@@ -78,7 +79,8 @@ export default function Progress({ habits, log, today }) {
                 {weeks.flat().map((k) => {
                   let style
                   if (k > today) style = { background: 'transparent', boxShadow: 'inset 0 0 0 1px #E4E0F2' }
-                  else if (isDone(log, h.id, k)) style = { background: c.ink }
+                  else if (isDone(log, h, k)) style = { background: c.ink }
+                  else if (countOf(log, h.id, k) > 0) style = { background: c.bg, boxShadow: `inset 0 0 0 3px ${c.ink}` }
                   else if (isDue(h, k)) style = { background: c.bg }
                   else style = { background: '#F1EFF7' }
                   return (
@@ -95,7 +97,7 @@ export default function Progress({ habits, log, today }) {
           )
         })}
       </div>
-      <p className="hint center">Color fuerte: hecho · Claro: tocaba y no se hizo · Gris: no tocaba</p>
+      <p className="hint center">Color fuerte: hecho · Con borde: a medias · Claro: tocaba y no se hizo · Gris: no tocaba</p>
     </>
   )
 }
