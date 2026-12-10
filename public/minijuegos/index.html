@@ -13,535 +13,77 @@
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; user-select:none; -webkit-user-select:none; }
   body { display:flex; flex-direction:column; min-height:100dvh; }
   header { display:flex; align-items:center; gap:10px; padding:12px 14px; padding-top:max(12px, env(safe-area-inset-top)); }
-  header h1 { flex:1; margin:0; font-size:1.25rem; }
-  #score { font-weight:800; color:var(--acc); font-size:1.1rem; }
+  header h1 { flex:1; margin:0; font-size:1.2rem; line-height:1.2; }
+  #score { font-weight:800; color:var(--acc); font-size:1.05rem; text-align:right; }
   main { flex:1; display:flex; flex-direction:column; align-items:center; padding:6px 14px 28px; gap:14px; }
   button { font:inherit; color:inherit; }
   .btn { border:0; border-radius:14px; padding:12px 20px; font-weight:800; font-size:1rem; background:var(--acc); color:#2a1d00; cursor:pointer; }
   .btn.sec { background:var(--card2); color:var(--txt); }
-  .back { border:0; background:var(--card); border-radius:12px; width:42px; height:42px; font-size:1.3rem; cursor:pointer; }
+  .btn.small { padding:8px 14px; font-size:.9rem; }
+  .icon { border:0; background:var(--card); border-radius:12px; width:42px; height:42px; font-size:1.25rem; cursor:pointer; flex:none; }
   .hidden { display:none !important; }
+  h2 { margin:10px 0 0; font-size:1rem; color:var(--mut); width:100%; max-width:720px; text-transform:uppercase; letter-spacing:.06em; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; width:100%; max-width:720px; }
-  .tile { background:var(--card); border-radius:20px; padding:18px 12px; text-align:center; cursor:pointer; border:0; transition:transform .1s; }
+  .tile { position:relative; background:var(--card); border-radius:20px; padding:18px 12px; text-align:center; cursor:pointer; border:0; transition:transform .1s; }
   .tile:active { transform:scale(.96); }
   .tile .e { font-size:2.6rem; line-height:1; }
   .tile b { display:block; margin-top:8px; font-size:1.05rem; }
   .tile small { display:block; color:var(--mut); margin-top:4px; }
   .tile .best { color:var(--acc); font-weight:700; }
+  .tile .nuevo { position:absolute; top:8px; right:8px; background:var(--ok); color:#053; font-size:.7rem; font-weight:800; padding:2px 7px; border-radius:8px; }
   .msg { color:var(--mut); text-align:center; max-width:440px; margin:0; }
-  .hud { display:flex; gap:18px; font-size:1.1rem; font-weight:700; }
+  .hud { display:flex; gap:18px; font-size:1.1rem; font-weight:700; align-items:center; }
   .card { background:var(--card); border-radius:22px; padding:26px 22px; text-align:center; max-width:360px; width:100%; }
   .card .e { font-size:3.4rem; }
   .card .big { font-size:2.4rem; font-weight:800; color:var(--acc); margin:6px 0; }
   .card .row { display:flex; gap:10px; justify-content:center; margin-top:18px; flex-wrap:wrap; }
   .rec { color:var(--ok); font-weight:800; }
   canvas { background:#140d33; border-radius:16px; touch-action:none; display:block; }
-
-  /* Topo */
-  .holes { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; width:min(92vw, 380px); }
-  .hole { aspect-ratio:1; border:0; border-radius:50%; background:radial-gradient(circle at 50% 65%, #120a2c 55%, #4a3797 57%);
-    font-size:clamp(2.2rem, 12vw, 3.4rem); cursor:pointer; touch-action:manipulation; }
-
-  /* Memoria */
-  .mem { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; width:min(92vw, 400px); }
-  .mc { aspect-ratio:1; border:0; border-radius:14px; background:var(--card2); font-size:clamp(1.8rem, 9vw, 2.6rem); cursor:pointer; transition:transform .2s, background .2s; }
-  .mc.up { background:#fff; transform:rotateY(180deg); }
-  .mc.ok { background:var(--ok); }
-  .mc span { display:inline-block; transform:rotateY(180deg); }
-
-  /* Serpiente */
-  .pad { display:grid; grid-template-columns:repeat(3, 60px); grid-template-rows:repeat(2, 52px); gap:8px; }
-  .pad button { border:0; border-radius:12px; background:var(--card2); font-size:1.4rem; cursor:pointer; touch-action:manipulation; }
-
-  /* Reflejos */
-  .zone { width:min(92vw, 420px); height:min(60vh, 420px); border-radius:24px; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    font-size:1.6rem; font-weight:800; text-align:center; padding:20px; cursor:pointer; touch-action:manipulation; background:var(--card); }
-  .zone.wait { background:#c43b55; }
-  .zone.go { background:var(--ok); color:#073; }
-
-  /* Matemáticas */
-  .q { font-size:2.8rem; font-weight:800; margin:10px 0; }
-  .opts { display:grid; grid-template-columns:1fr 1fr; gap:12px; width:min(92vw, 380px); }
-  .opts button { border:0; border-radius:16px; padding:20px 0; font-size:1.6rem; font-weight:800; background:var(--card2); cursor:pointer; }
-  .opts button.ok { background:var(--ok); }
-  .opts button.bad { background:var(--bad); }
-  .bar { width:min(92vw, 380px); height:10px; background:var(--card); border-radius:5px; overflow:hidden; }
+  .bar { width:min(92vw, 380px); height:10px; background:var(--card); border-radius:5px; overflow:hidden; flex:none; }
   .bar i { display:block; height:100%; background:var(--acc); transition:width .25s linear; }
-
-  /* Secuencia */
-  .simon { display:grid; grid-template-columns:1fr 1fr; gap:14px; width:min(84vw, 340px); }
-  .sp { aspect-ratio:1; border:0; border-radius:24px; opacity:.45; cursor:pointer; transition:opacity .1s, transform .1s; touch-action:manipulation; }
-  .sp.on { opacity:1; transform:scale(1.04); }
-
-  /* Tres en raya */
-  .ttt { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; width:min(86vw, 330px); }
-  .ttt button { aspect-ratio:1; border:0; border-radius:16px; background:var(--card2); font-size:clamp(2.4rem, 13vw, 3.4rem); font-weight:800; cursor:pointer; }
-  .ttt button.win { background:var(--acc); }
+  .seg { display:flex; background:var(--card); border-radius:14px; padding:4px; gap:4px; }
+  .seg button { border:0; background:none; border-radius:10px; padding:8px 14px; font-weight:700; cursor:pointer; color:var(--mut); }
+  .seg button.on { background:var(--acc); color:#2a1d00; }
+  table.recs { width:100%; max-width:560px; border-collapse:collapse; background:var(--card); border-radius:16px; overflow:hidden; }
+  table.recs th, table.recs td { padding:10px 8px; text-align:center; font-size:.9rem; }
+  table.recs th { color:var(--mut); background:var(--card2); }
+  table.recs td:first-child, table.recs th:first-child { text-align:left; }
+  table.recs tr + tr td { border-top:1px solid #ffffff14; }
+  table.recs td.v { color:var(--acc); font-weight:700; }
 </style>
 </head>
 <body>
 <header>
-  <button class="back hidden" id="back" aria-label="Volver al menú">←</button>
+  <button class="icon hidden" id="back" aria-label="Volver al menú">←</button>
   <h1 id="title">🎮 Minijuegos</h1>
   <span id="score"></span>
+  <button class="icon" id="mute" aria-label="Silenciar">🔊</button>
 </header>
 <main id="main"></main>
 
-<script>
-// ---------- Utilidades ----------
-const $main = document.getElementById('main')
-const $title = document.getElementById('title')
-const $score = document.getElementById('score')
-const $back = document.getElementById('back')
-const rnd = (n) => Math.floor(Math.random() * n)
-const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]] } return a }
-const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild }
-
-// Sonidos cortos con el sintetizador del navegador.
-let audio
-function beep(freq = 600, ms = 90, type = 'sine', vol = 0.15) {
-  try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)()
-    const o = audio.createOscillator(), g = audio.createGain()
-    o.type = type; o.frequency.value = freq
-    g.gain.setValueAtTime(vol, audio.currentTime)
-    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + ms / 1000)
-    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + ms / 1000)
-  } catch {}
-}
-const good = () => beep(880, 80, 'triangle')
-const bad = () => beep(160, 220, 'sawtooth', 0.1)
-
-// Récords guardados en este navegador.
-const getBest = (id) => { const v = localStorage.getItem('mj_best_' + id); return v === null ? null : Number(v) }
-function saveBest(game, value) {
-  const prev = getBest(game.id)
-  const better = prev === null || (game.lower ? value < prev : value > prev)
-  if (better) localStorage.setItem('mj_best_' + game.id, value)
-  return { best: better ? value : prev, record: better && prev !== null }
-}
-
-// Cada partida tiene su propio contexto: al salir se limpian todos sus temporizadores y eventos.
-let current = null
-function makeCtx(game) {
-  const timers = [], ivs = [], offs = []
-  let raf = 0
-  const ctx = {
-    alive: true,
-    timeout(f, ms) { timers.push(setTimeout(() => ctx.alive && f(), ms)) },
-    interval(f, ms) { const id = setInterval(() => ctx.alive && f(), ms); ivs.push(id); return id },
-    clearInterval(id) { clearInterval(id) },
-    frame(f) { raf = requestAnimationFrame((t) => ctx.alive && f(t)) },
-    on(t, ev, f, o) { t.addEventListener(ev, f, o); offs.push(() => t.removeEventListener(ev, f, o)) },
-    score(v) { $score.textContent = v },
-    stop() {
-      ctx.alive = false
-      timers.forEach(clearTimeout); ivs.forEach(clearInterval); cancelAnimationFrame(raf); offs.forEach((f) => f())
-    },
-    end(value, text) {
-      if (!ctx.alive) return
-      ctx.stop()
-      const { best, record } = saveBest(game, value)
-      $main.innerHTML = ''
-      const card = h(`<div class="card">
-        <div class="e">${game.emoji}</div>
-        <div>${text || 'Tu resultado'}</div>
-        <div class="big">${game.fmt(value)}</div>
-        ${record ? '<div class="rec">🏆 ¡Nuevo récord!</div>' : `<div class="msg">Récord: ${game.fmt(best)}</div>`}
-        <div class="row"><button class="btn">Otra vez</button><button class="btn sec">Menú</button></div>
-      </div>`)
-      const [again, menu] = card.querySelectorAll('button')
-      again.onclick = () => play(game)
-      menu.onclick = showMenu
-      $main.append(card)
-      if (record) { good(); setTimeout(() => beep(1175, 140, 'triangle'), 110) }
-    },
-  }
-  return ctx
-}
-
-function showMenu() {
-  if (current) current.stop()
-  current = null
-  $title.textContent = '🎮 Minijuegos'
-  $score.textContent = ''
-  $back.classList.add('hidden')
-  $main.innerHTML = ''
-  $main.append(h('<p class="msg">Elige un juego. Tus récords se guardan en este celular.</p>'))
-  const grid = h('<div class="grid"></div>')
-  for (const g of GAMES) {
-    const b = getBest(g.id)
-    const t = h(`<button class="tile"><div class="e">${g.emoji}</div><b>${g.name}</b>
-      <small>${g.desc}</small><small class="best">${b === null ? '&nbsp;' : '🏆 ' + g.fmt(b)}</small></button>`)
-    t.onclick = () => play(g)
-    grid.append(t)
-  }
-  $main.append(grid)
-}
-
-function play(game) {
-  if (current) current.stop()
-  $title.textContent = game.emoji + ' ' + game.name
-  $score.textContent = ''
-  $back.classList.remove('hidden')
-  $main.innerHTML = ''
-  current = makeCtx(game)
-  game.start(current, $main)
-}
-$back.onclick = showMenu
-
-// Lienzo nítido en pantallas de alta densidad.
-function makeCanvas(w, hgt) {
-  const c = document.createElement('canvas'), dpr = window.devicePixelRatio || 1
-  c.width = w * dpr; c.height = hgt * dpr; c.style.width = w + 'px'; c.style.height = hgt + 'px'
-  const g = c.getContext('2d'); g.scale(dpr, dpr)
-  return [c, g]
-}
-
-// ---------- Juegos ----------
-const pts = (v) => v + (v === 1 ? ' punto' : ' puntos')
-
-const GAMES = [
-  {
-    id: 'topo', name: 'Atrapa al topo', emoji: '🐹', desc: 'Toca los topos, evita las bombas. 30 s.', fmt: pts,
-    start(ctx, el) {
-      let score = 0, left = 30, elapsed = 0
-      const hud = h('<div class="hud"><span>⏱ <b>30</b> s</span></div>')
-      const grid = h('<div class="holes"></div>')
-      const holes = Array.from({ length: 9 }, () => {
-        const b = h('<button class="hole"></button>'); b.kind = ''; b.tok = 0; grid.append(b); return b
-      })
-      el.append(hud, grid, h('<p class="msg">🐹 +1 · ⭐ +3 · 💣 −3</p>'))
-      ctx.score(pts(0))
-      const clear = (b) => { b.kind = ''; b.textContent = ''; b.tok++ }
-      for (const b of holes) ctx.on(b, 'pointerdown', () => {
-        if (!b.kind) return
-        if (b.kind === 'b') { score = Math.max(0, score - 3); bad(); navigator.vibrate?.(120) }
-        else { score += b.kind === 's' ? 3 : 1; good() }
-        ctx.score(pts(score))
-        const tok = ++b.tok; b.kind = ''; b.textContent = '💥'
-        ctx.timeout(() => { if (b.tok === tok) b.textContent = '' }, 200)
-      })
-      function pop() {
-        const free = holes.filter((b) => !b.kind)
-        if (free.length) {
-          const b = free[rnd(free.length)], r = Math.random()
-          b.kind = r < 0.18 ? 'b' : r < 0.26 ? 's' : 'm'
-          b.textContent = { b: '💣', s: '⭐', m: '🐹' }[b.kind]
-          const tok = ++b.tok
-          ctx.timeout(() => { if (b.tok === tok) clear(b) }, Math.max(500, 1100 - elapsed * 20))
-        }
-        ctx.timeout(pop, Math.max(280, 750 - elapsed * 15))
-      }
-      pop()
-      ctx.interval(() => {
-        left--; elapsed++; hud.querySelector('b').textContent = left
-        if (left <= 0) ctx.end(score, '¡Se acabó el tiempo!')
-      }, 1000)
-    },
-  },
-  {
-    id: 'memoria', name: 'Memoria', emoji: '🧠', desc: 'Encuentra las 8 parejas en pocos intentos.', lower: true,
-    fmt: (v) => v + ' intentos',
-    start(ctx, el) {
-      const pool = ['🐶','🐱','🦊','🐼','🐸','🦁','🐵','🐙','🦄','🐝','🍕','🍩','⚽','🎸','🚀','🌈','🍉','🎈']
-      const deck = shuffle(shuffle(pool.slice()).slice(0, 8).flatMap((e) => [e, e]))
-      let first = null, lock = false, moves = 0, found = 0
-      const grid = h('<div class="mem"></div>')
-      el.append(h('<p class="msg">Toca dos cartas. Si son iguales se quedan.</p>'), grid)
-      ctx.score('0 intentos')
-      deck.forEach((e) => {
-        const c = h(`<button class="mc"><span></span></button>`); c.e = e
-        c.onclick = () => {
-          if (lock || c === first || c.classList.contains('up')) return
-          c.classList.add('up'); c.firstChild.textContent = e; beep(520, 50)
-          if (!first) { first = c; return }
-          moves++; ctx.score(moves + ' intentos')
-          if (first.e === c.e) {
-            first.classList.add('ok'); c.classList.add('ok'); first = null; found++; good()
-            if (found === 8) ctx.timeout(() => ctx.end(moves, '¡Encontraste todas!'), 500)
-          } else {
-            lock = true; const a = first; first = null
-            ctx.timeout(() => {
-              for (const x of [a, c]) { x.classList.remove('up'); x.firstChild.textContent = '' }
-              lock = false
-            }, 750)
-          }
-        }
-        grid.append(c)
-      })
-    },
-  },
-  {
-    id: 'serpiente', name: 'Serpiente', emoji: '🐍', desc: 'Come manzanas y no choques. Desliza o usa flechas.',
-    fmt: (v) => v + (v === 1 ? ' manzana' : ' manzanas'),
-    start(ctx, el) {
-      const N = 16, size = Math.min(window.innerWidth - 28, 380), cell = size / N
-      const [cv, g] = makeCanvas(size, size)
-      const pad = h(`<div class="pad"><span></span><button data-d="0,-1">⬆️</button><span></span>
-        <button data-d="-1,0">⬅️</button><button data-d="0,1">⬇️</button><button data-d="1,0">➡️</button></div>`)
-      el.append(cv, pad)
-      let snake = [{ x: 7, y: 8 }, { x: 6, y: 8 }, { x: 5, y: 8 }], dir = { x: 1, y: 0 }, queue = [], food, eaten = 0, speed = 150, iv
-      ctx.score('0 manzanas')
-      const place = () => { do food = { x: rnd(N), y: rnd(N) }; while (snake.some((s) => s.x === food.x && s.y === food.y)) }
-      place()
-      const turn = (x, y) => {
-        const last = queue.length ? queue[queue.length - 1] : dir
-        if (x === -last.x && y === -last.y) return
-        if (x === last.x && y === last.y) return
-        if (queue.length < 3) queue.push({ x, y })
-      }
-      pad.querySelectorAll('button').forEach((b) => ctx.on(b, 'pointerdown', (e) => { e.preventDefault(); turn(...b.dataset.d.split(',').map(Number)) }))
-      const keys = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }
-      ctx.on(window, 'keydown', (e) => { const k = keys[e.key]; if (k) { e.preventDefault(); turn(...k) } })
-      let sx, sy
-      ctx.on(cv, 'touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY }, { passive: true })
-      ctx.on(cv, 'touchmove', (e) => {
-        e.preventDefault()
-        const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return
-        Math.abs(dx) > Math.abs(dy) ? turn(Math.sign(dx), 0) : turn(0, Math.sign(dy))
-        sx = e.touches[0].clientX; sy = e.touches[0].clientY
-      }, { passive: false })
-      function draw() {
-        g.fillStyle = '#140d33'; g.fillRect(0, 0, size, size)
-        g.fillStyle = '#1b1240'
-        for (let y = 0; y < N; y++) for (let x = (y % 2); x < N; x += 2) g.fillRect(x * cell, y * cell, cell, cell)
-        g.font = `${cell * 0.85}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'
-        g.fillText('🍎', food.x * cell + cell / 2, food.y * cell + cell / 2 + 1)
-        snake.forEach((s, i) => {
-          g.fillStyle = i === 0 ? '#ffcf3f' : `hsl(${140 - i * 3}, 70%, ${55 - Math.min(i, 20)}%)`
-          g.beginPath(); g.roundRect(s.x * cell + 1, s.y * cell + 1, cell - 2, cell - 2, cell * 0.3); g.fill()
-        })
-      }
-      function tick() {
-        if (queue.length) dir = queue.shift()
-        const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y }
-        const grow = head.x === food.x && head.y === food.y
-        const body = grow ? snake : snake.slice(0, -1)
-        if (head.x < 0 || head.y < 0 || head.x >= N || head.y >= N || body.some((s) => s.x === head.x && s.y === head.y)) {
-          bad(); navigator.vibrate?.(200); return ctx.end(eaten, '¡Chocaste!')
-        }
-        snake = [head, ...body]
-        if (grow) {
-          eaten++; good(); ctx.score(eaten + (eaten === 1 ? ' manzana' : ' manzanas')); place()
-          if (speed > 70) { speed -= 5; ctx.clearInterval(iv); iv = ctx.interval(tick, speed) }
-        }
-        draw()
-      }
-      draw()
-      iv = ctx.interval(tick, speed)
-    },
-  },
-  {
-    id: 'reflejos', name: 'Reflejos', emoji: '⚡', desc: 'Toca apenas se ponga verde. 5 rondas.', lower: true,
-    fmt: (v) => v + ' ms',
-    start(ctx, el) {
-      const zone = h('<div class="zone">Toca para empezar</div>')
-      el.append(zone, h('<p class="msg">Si tocas antes de tiempo, esa ronda no cuenta.</p>'))
-      let state = 'idle', t0 = 0, times = []
-      const say = (txt, cls = '') => { zone.className = 'zone ' + cls; zone.innerHTML = txt }
-      ctx.score('0 / 5')
-      function arm() {
-        state = 'wait'; say('Espera…', 'wait')
-        const myRound = times.length + ':' + Math.random()
-        zone.round = myRound
-        ctx.timeout(() => {
-          if (state !== 'wait' || zone.round !== myRound) return
-          state = 'go'; t0 = performance.now(); say('¡TOCA!', 'go'); beep(990, 60)
-        }, 1200 + Math.random() * 2500)
-      }
-      ctx.on(zone, 'pointerdown', () => {
-        if (state === 'idle' || state === 'show') return arm()
-        if (state === 'wait') { state = 'show'; bad(); say('¡Muy pronto! 😅<br><small>Toca para repetir</small>'); return }
-        if (state === 'go') {
-          const ms = Math.round(performance.now() - t0)
-          times.push(ms); ctx.score(times.length + ' / 5'); good()
-          if (times.length === 5) {
-            const avg = Math.round(times.reduce((a, b) => a + b) / 5)
-            return ctx.end(avg, 'Promedio de tus 5 rondas')
-          }
-          state = 'show'; say(`${ms} ms<br><small>Toca para seguir</small>`)
-        }
-      })
-    },
-  },
-  {
-    id: 'mates', name: 'Cálculo rápido', emoji: '➗', desc: 'Resuelve todas las cuentas que puedas en 30 s.', fmt: pts,
-    start(ctx, el) {
-      let score = 0, left = 30, busy = false
-      const bar = h('<div class="bar"><i style="width:100%"></i></div>')
-      const q = h('<div class="q"></div>')
-      const opts = h('<div class="opts"></div>')
-      el.append(bar, q, opts)
-      ctx.score(pts(0))
-      function next() {
-        busy = false
-        const lvl = Math.min(4, Math.floor(score / 5)), op = ['+', '−', '×'][rnd(score < 3 ? 2 : 3)]
-        let a, b, ans
-        if (op === '+') { a = rnd(10 + lvl * 20) + 1; b = rnd(10 + lvl * 20) + 1; ans = a + b }
-        else if (op === '−') { a = rnd(10 + lvl * 20) + 5; b = rnd(a) + 1; ans = a - b }
-        else { a = rnd(5 + lvl * 2) + 2; b = rnd(9) + 2; ans = a * b }
-        q.textContent = `${a} ${op} ${b}`
-        const set = new Set([ans])
-        while (set.size < 4) { const w = ans + (rnd(11) - 5) || ans + 6; if (w >= 0) set.add(w) }
-        opts.innerHTML = ''
-        shuffle([...set]).forEach((v) => {
-          const b = h(`<button>${v}</button>`)
-          b.onclick = () => {
-            if (busy) return
-            busy = true
-            if (v === ans) { score++; good(); b.classList.add('ok') }
-            else { bad(); b.classList.add('bad'); [...opts.children].find((x) => +x.textContent === ans).classList.add('ok') }
-            ctx.score(pts(score))
-            ctx.timeout(next, v === ans ? 180 : 600)
-          }
-          opts.append(b)
-        })
-      }
-      next()
-      ctx.interval(() => {
-        left--; bar.firstChild.style.width = (left / 30) * 100 + '%'
-        if (left <= 0) ctx.end(score, '¡Tiempo!')
-      }, 1000)
-    },
-  },
-  {
-    id: 'secuencia', name: 'Secuencia de colores', emoji: '🌈', desc: 'Repite la secuencia, cada vez más larga.',
-    fmt: (v) => v + (v === 1 ? ' paso' : ' pasos'),
-    start(ctx, el) {
-      const colors = ['#ff5c7a', '#3ddc84', '#4aa3ff', '#ffcf3f'], tones = [262, 330, 392, 523]
-      const info = h('<p class="msg">Mira bien…</p>')
-      const box = h('<div class="simon"></div>')
-      const pads = colors.map((c, i) => {
-        const b = h(`<button class="sp" style="background:${c}"></button>`); box.append(b)
-        ctx.on(b, 'pointerdown', () => press(i)); return b
-      })
-      el.append(info, box)
-      let seq = [], pos = 0, input = false
-      ctx.score('0 pasos')
-      const flash = (i, ms = 320) => { pads[i].classList.add('on'); beep(tones[i], ms, 'triangle', 0.2); ctx.timeout(() => pads[i].classList.remove('on'), ms) }
-      function round() {
-        input = false; pos = 0; seq.push(rnd(4)); info.textContent = 'Mira bien…'
-        const gap = Math.max(260, 600 - seq.length * 25)
-        seq.forEach((i, k) => ctx.timeout(() => flash(i, gap * 0.7), 600 + k * gap))
-        ctx.timeout(() => { input = true; info.textContent = '¡Tu turno!' }, 600 + seq.length * gap)
-      }
-      function press(i) {
-        if (!input) return
-        if (i !== seq[pos]) { input = false; bad(); navigator.vibrate?.(200); return ctx.timeout(() => ctx.end(seq.length - 1, '¡Ups, te equivocaste!'), 400) }
-        flash(i, 200); pos++
-        if (pos === seq.length) { input = false; ctx.score(seq.length + (seq.length === 1 ? ' paso' : ' pasos')); info.textContent = '¡Bien! 👏'; ctx.timeout(round, 700) }
-      }
-      ctx.timeout(round, 300)
-    },
-  },
-  {
-    id: 'gato', name: 'Tres en raya', emoji: '❌', desc: 'Gana seguidas a la máquina. Si pierdes, se acaba.',
-    fmt: (v) => v + (v === 1 ? ' victoria' : ' victorias'),
-    start(ctx, el) {
-      const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
-      const winner = (b) => { for (const l of lines) if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[0]] === b[l[2]]) return l; return null }
-      function minimax(b, me) {
-        const w = winner(b); if (w) return { s: b[w[0]] === 'O' ? 1 : -1 }
-        if (b.every(Boolean)) return { s: 0 }
-        let best = { s: me ? -2 : 2 }
-        b.forEach((v, i) => {
-          if (v) return
-          b[i] = me ? 'O' : 'X'; const r = minimax(b, !me); b[i] = ''
-          if (me ? r.s > best.s : r.s < best.s) best = { s: r.s, i }
-        })
-        return best
-      }
-      let wins = 0, board, over, mistakes, turn
-      const info = h('<p class="msg"></p>')
-      const grid = h('<div class="ttt"></div>')
-      const cells = Array.from({ length: 9 }, (_, i) => { const c = h('<button></button>'); c.onclick = () => move(i); grid.append(c); return c })
-      el.append(info, grid)
-      ctx.score('0 victorias')
-      const render = () => cells.forEach((c, i) => { c.textContent = board[i] === 'X' ? '❌' : board[i] === 'O' ? '⭕' : ''; c.classList.remove('win') })
-      function newRound() {
-        board = Array(9).fill(''); over = false; render()
-        turn = (wins + 1) % 2 === 0 ? 'O' : 'X'
-        // La máquina a veces se equivoca, para que se pueda ganar.
-        mistakes = 0.35 - Math.min(0.25, wins * 0.04)
-        if (turn === 'O') { info.textContent = 'Empieza la máquina…'; ctx.timeout(cpu, 450) }
-        else info.textContent = 'Tú eres ❌. Empiezas tú.'
-      }
-      function finish() {
-        const w = winner(board)
-        if (!w && !board.every(Boolean)) return false
-        over = true
-        if (w) w.forEach((i) => cells[i].classList.add('win'))
-        if (w && board[w[0]] === 'X') { wins++; good(); info.textContent = '¡Ganaste! 🎉'; ctx.score(wins + (wins === 1 ? ' victoria' : ' victorias')); ctx.timeout(newRound, 1100) }
-        else if (w) { bad(); info.textContent = 'Ganó la máquina 🤖'; ctx.timeout(() => ctx.end(wins, 'Victorias seguidas'), 1100) }
-        else { info.textContent = 'Empate 🤝'; ctx.timeout(newRound, 1000) }
-        return true
-      }
-      function cpu() {
-        const free = board.map((v, i) => v ? -1 : i).filter((i) => i >= 0)
-        const i = Math.random() < mistakes ? free[rnd(free.length)] : minimax(board, true).i
-        board[i] = 'O'; render(); beep(440, 60)
-        if (!finish()) { info.textContent = 'Tu turno'; turn = 'X' }
-      }
-      function move(i) {
-        if (over || board[i] || turn !== 'X') return
-        turn = 'O'; board[i] = 'X'; render(); beep(660, 60)
-        if (!finish()) { info.textContent = 'Pensando…'; ctx.timeout(cpu, 400) }
-      }
-      newRound()
-    },
-  },
-  {
-    id: 'atrapa', name: 'Lluvia de frutas', emoji: '🧺', desc: 'Atrapa frutas con la canasta. Cuidado con las bombas.', fmt: pts,
-    start(ctx, el) {
-      const W = Math.min(window.innerWidth - 28, 400), H = Math.min(window.innerHeight - 190, 560)
-      const [cv, g] = makeCanvas(W, H)
-      el.append(cv, h('<p class="msg">Arrastra el dedo para mover la canasta. Si se te cae una fruta, pierdes una vida.</p>'))
-      const fruits = ['🍎', '🍌', '🍇', '🍓', '🍊', '🍒', '🍍']
-      let x = W / 2, items = [], score = 0, lives = 3, spawn = 0, last = 0, t = 0, keyDir = 0
-      const bw = 64, by = H - 40
-      const hud = () => ctx.score(pts(score) + ' ' + '❤️'.repeat(lives))
-      hud()
-      const moveTo = (cx) => { const r = cv.getBoundingClientRect(); x = Math.max(bw / 2, Math.min(W - bw / 2, cx - r.left)) }
-      ctx.on(cv, 'pointerdown', (e) => moveTo(e.clientX))
-      ctx.on(cv, 'pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') moveTo(e.clientX) })
-      ctx.on(window, 'keydown', (e) => { if (e.key === 'ArrowLeft') keyDir = -1; if (e.key === 'ArrowRight') keyDir = 1 })
-      ctx.on(window, 'keyup', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') keyDir = 0 })
-      function loop(now) {
-        const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; t += dt
-        x = Math.max(bw / 2, Math.min(W - bw / 2, x + keyDir * 380 * dt))
-        spawn -= dt
-        if (spawn <= 0) {
-          const bomb = Math.random() < Math.min(0.3, 0.1 + t / 200)
-          items.push({ x: 20 + Math.random() * (W - 40), y: -20, v: 120 + t * 4 + Math.random() * 60, e: bomb ? '💣' : fruits[rnd(fruits.length)], bomb })
-          spawn = Math.max(0.35, 1.1 - t / 60)
-        }
-        for (const it of items) {
-          it.y += it.v * dt
-          if (!it.done && it.y > by - 18 && it.y < by + 14 && Math.abs(it.x - x) < bw / 2 + 6) {
-            it.done = true
-            if (it.bomb) { lives--; bad(); navigator.vibrate?.(150) } else { score++; good() }
-            hud()
-          } else if (!it.done && it.y > H + 20) {
-            it.done = true
-            if (!it.bomb) { lives--; beep(220, 120, 'square', 0.08); hud() }
-          }
-        }
-        items = items.filter((it) => !it.done)
-        if (lives <= 0) return ctx.end(score, '¡Sin vidas!')
-        g.clearRect(0, 0, W, H)
-        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '30px serif'
-        for (const it of items) g.fillText(it.e, it.x, it.y)
-        g.font = '48px serif'; g.fillText('🧺', x, by)
-        ctx.frame(loop)
-      }
-      ctx.frame(loop)
-    },
-  },
-]
-
-showMenu()
-</script>
+<!-- El núcleo primero; luego un archivo por juego. Para quitar un juego, borra su archivo y su línea. -->
+<script src="nucleo.js"></script>
+<!-- Agilidad -->
+<script src="juegos/topo.js"></script>
+<script src="juegos/serpiente.js"></script>
+<script src="juegos/reflejos.js"></script>
+<script src="juegos/atrapa.js"></script>
+<script src="juegos/pelota.js"></script>
+<script src="juegos/pajaro.js"></script>
+<script src="juegos/carretera.js"></script>
+<script src="juegos/diana.js"></script>
+<!-- Pensar -->
+<script src="juegos/numeros.js"></script>
+<script src="juegos/mates.js"></script>
+<script src="juegos/gato.js"></script>
+<script src="juegos/cuatro.js"></script>
+<script src="juegos/minas.js"></script>
+<script src="juegos/deslizante.js"></script>
+<script src="juegos/palabra.js"></script>
+<!-- Memoria y atención -->
+<script src="juegos/memoria.js"></script>
+<script src="juegos/secuencia.js"></script>
+<script src="juegos/color.js"></script>
+<script src="juegos/diferente.js"></script>
 </body>
 </html>

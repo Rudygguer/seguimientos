@@ -42,4 +42,15 @@ npm run build    # versión para publicar (carpeta dist/)
 
 ## Minijuegos
 
-`public/minijuegos/index.html` es una página aparte (un solo archivo, sin dependencias) con 8 minijuegos para el celular: Atrapa al topo, Memoria, Serpiente, Reflejos, Cálculo rápido, Secuencia de colores, Tres en raya y Lluvia de frutas. Los récords se guardan en el navegador. Se abre en `minijuegos/` (en desarrollo: `npm run dev` y luego `/minijuegos/index.html`).
+Página aparte en `public/minijuegos/` (sin dependencias) con 19 minijuegos para el celular, en tres grupos:
+
+- **Agilidad:** Atrapa al topo, Serpiente, Reflejos, Lluvia de frutas, Pelota rebotona, Pájaro saltarín, Carretera, Tiro al blanco.
+- **Pensar:** Junta los números (2048), Cálculo rápido, Tres en raya, Cuatro en línea, Buscaminas, Rompecabezas, Adivina la palabra.
+- **Memoria y atención:** Memoria, Secuencia de colores, Color engañoso, Encuentra el diferente.
+
+Se elige dificultad (fácil, normal o difícil); hay un récord por juego y dificultad, una pantalla con todos los récords y un botón para silenciar sonido y vibración. Todo se guarda en el navegador.
+
+- `nucleo.js`: menú, dificultad, récords, sonido y lo que comparten los juegos.
+- `juegos/<juego>.js`: un archivo por juego. Para quitar uno, borra su archivo y su línea `<script>` en `index.html`.
+
+Se abre en `minijuegos/` (en desarrollo: `npm run dev` y luego `/minijuegos/index.html`).
