@@ -473,3 +473,9 @@ main {
 .preview-count { margin-left: auto; font-weight: 800; background: #fff; border-radius: 10px; padding: 4px 8px; }
 .sheet-head { position: sticky; top: -16px; margin: -16px -20px 0; padding: 12px 12px 8px 20px; background: var(--fondo); z-index: 2; }
 .settings-box .stepper, .rule-form .stepper { border-radius: 0; }
+
+/* ---------- Instalar ---------- */
+.install-card { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 20px; padding: 12px 6px 12px 14px; }
+.install-logo { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--morado); color: var(--amarillo); display: grid; place-items: center; }
+.install-row { margin-top: 4px; }
+.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; font-weight: 600; }

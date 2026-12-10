@@ -1,4 +1,5 @@
 import Icon, { PATHS } from '../components/Icon.jsx'
+import InstallButton from '../components/InstallButton.jsx'
 import { frequencyLabel } from '../logic.js'
 import { colorOf } from '../theme.js'
 
@@ -45,6 +46,7 @@ export default function Habits({ habits, onNew, onEdit }) {
           })}
         </ul>
       )}
+      <InstallButton />
       <p className="hint center">Tus datos se guardan solo en este celular.</p>
     </>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon, { PATHS } from '../components/Icon.jsx'
+import InstallButton from '../components/InstallButton.jsx'
 import {
   DAY_LETTERS,
   DAY_NAMES,
@@ -80,6 +81,8 @@ export default function Today({ data, today, onNew, onGo }) {
           <Icon d={PATHS.plus} size={22} stroke={2.6} />
         </button>
       </header>
+
+      <InstallButton variant="banner" />
 
       <section className="banner" aria-label="Progreso del día">
         <div className="banner-row">
