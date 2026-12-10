@@ -174,3 +174,10 @@ export function updateSettings(change) {
 export function addTrophy(trophy) {
   commit({ trophies: [...state.trophies, { ...trophy, date: dateKey() }] })
 }
+
+/** Borra una imagen de la galería. No devuelve la imagen por elegir que se usó. */
+export function deleteTrophy(id) {
+  if (!state.trophies.some((t) => t.id === id)) return
+  const removed = (state.settings.trophiesRemoved || 0) + 1
+  commit({ trophies: state.trophies.filter((t) => t.id !== id), settings: { ...state.settings, trophiesRemoved: removed } })
+}

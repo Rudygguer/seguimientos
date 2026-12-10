@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icon, { PATHS } from '../components/Icon.jsx'
+import ImagePicker from '../components/ImagePicker.jsx'
 import RewardSettings from '../components/RewardSettings.jsx'
 import Trophies from '../components/Trophies.jsx'
 import { DAY_NAMES, fromKey, weekday } from '../logic.js'
@@ -13,6 +14,8 @@ export default function Rewards({ data, today }) {
   const [showSettings, setShowSettings] = useState(false)
   const [name, setName] = useState('')
   const [cost, setCost] = useState('')
+  const [picking, setPicking] = useState(false)
+  const [justSaved, setJustSaved] = useState(null)
 
   const points = pointsSummary(data, today)
   const pending = usesRules(settings) ? punishments(data, today).filter((p) => !ruleDone[p.key]) : []
@@ -30,6 +33,14 @@ export default function Rewards({ data, today }) {
 
   const tryRedeem = (r) => {
     if (window.confirm(`¿Canjear "${r.name}" por ${r.cost} puntos?`)) redeem(r)
+  }
+
+  const imageCost = settings.sobreCost
+  const imageMissing = imageCost - points.balance
+  const redeemImage = () => {
+    if (!window.confirm(`¿Canjear una imagen por ${imageCost} puntos?`)) return
+    redeem({ name: 'Elegir una imagen', cost: imageCost }, 'sobre')
+    setPicking(true)
   }
 
   return (
@@ -79,6 +90,20 @@ export default function Rewards({ data, today }) {
       <section>
         <h2>Tienda de premios</h2>
         <ul className="stack">
+          <li className="card card-row">
+            <span className="tile-icon reward-icon reward-image">
+              <Icon name="premio" />
+            </span>
+            <span className="card-title">
+              <span className="row-name">Elegir una imagen</span>
+              <span className="muted">
+                {imageMissing > 0 ? `${imageCost} pts · te faltan ${imageMissing}` : `${imageCost} pts`} · para tu galería
+              </span>
+            </span>
+            <button className="btn btn-small" disabled={imageMissing > 0} onClick={redeemImage}>
+              Canjear
+            </button>
+          </li>
           {rewards.map((r) => {
             const missing = r.cost - points.balance
             return (
@@ -155,7 +180,23 @@ export default function Rewards({ data, today }) {
         </section>
       )}
 
-      <Trophies data={data} today={today} balance={points.balance} />
+      <Trophies
+        data={data}
+        today={today}
+        onPick={() => setPicking(true)}
+        justSaved={justSaved}
+        onCloseSaved={() => setJustSaved(null)}
+      />
+      {picking && (
+        <ImagePicker
+          data={data}
+          onClose={() => setPicking(false)}
+          onSaved={(t) => {
+            setPicking(false)
+            setJustSaved(t)
+          }}
+        />
+      )}
 
       <section>
         <div className="section-head">

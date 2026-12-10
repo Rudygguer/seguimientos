@@ -13,7 +13,8 @@ export const DEFAULT_SETTINGS = {
   streakTime: '20:00', // aviso de racha en riesgo (null = apagado)
   notifEnabled: false,
   trophyTheme: null, // { id, label, query } (null = el tema por defecto)
-  sobreCost: 50, // puntos de un sobre sorpresa
+  sobreCost: 50, // puntos para elegir una imagen en la tienda
+  trophiesRemoved: 0, // imágenes borradas de la galería (para no devolverlas)
 }
 
 export const PENALTY_MODES = [
@@ -148,4 +149,10 @@ export function trophiesEarned(data, today) {
   const { weeks } = pointsSummary(data, today)
   const sobres = data.redemptions.filter((r) => r.kind === 'sobre').length
   return medalCount + weeks + sobres
+}
+
+/** Imágenes que aún se pueden elegir (las borradas de la galería ya se usaron). */
+export function trophiesToOpen(data, today) {
+  const used = data.trophies.length + (data.settings.trophiesRemoved || 0)
+  return Math.max(0, trophiesEarned(data, today) - used)
 }

@@ -98,6 +98,31 @@ describe('trofeos', () => {
     // medallas: primer paso, día redondo, 3 y 7 días, te lo ganaste = 5; 1 semana; 1 sobre
     expect(trophiesEarned(data, '2026-12-13')).toBe(7)
   })
+
+  it('las fotos guardadas o borradas ya no se pueden volver a elegir', async () => {
+    const { trophiesToOpen } = await import('../rewards.js')
+    const log = { '2026-12-07': { a: 1, b: 1 } } // primer paso + día redondo = 2 medallas
+    const data = base({ log, trophies: [{ id: 'x', theme: 'Gatos' }] })
+    expect(trophiesToOpen(data, '2026-12-07')).toBe(1)
+    expect(trophiesToOpen({ ...data, settings: { ...data.settings, trophiesRemoved: 1 } }, '2026-12-07')).toBe(0)
+    expect(trophiesToOpen({ ...data, settings: { ...data.settings, trophiesRemoved: 5 } }, '2026-12-07')).toBe(0)
+  })
+
+  it('busca los temas en español y en inglés, y agrupa la galería por tema', async () => {
+    const { albums, customTheme, queriesFor, THEMES } = await import('../trophies.js')
+    expect(queriesFor(THEMES[0])).toEqual(['gatos', 'cats'])
+    expect(queriesFor(customTheme('tigres blancos'))).toEqual(['tigres blancos'])
+    expect(customTheme('gatos')).toBe(THEMES[0])
+    const g = albums([
+      { id: 1, theme: 'Gatos' },
+      { id: 2, theme: 'Espacio' },
+      { id: 3, theme: 'Gatos' },
+    ])
+    expect(g.map((a) => [a.name, a.items.map((t) => t.id)])).toEqual([
+      ['Gatos', [3, 1]],
+      ['Espacio', [2]],
+    ])
+  })
 })
 
 describe('avisos', () => {
