@@ -59,6 +59,7 @@ export default function App() {
   return (
     <div className="app">
       <main>
+        <a className="home-link" href="https://rudygguer.github.io/">🏠 Mis apps</a>
         {tab === 'hoy' && <Today data={data} today={today} onNew={openNew} onGo={change} />}
         {tab === 'progreso' && <Progress habits={habits} log={log} today={today} />}
         {tab === 'premios' && <Rewards data={data} today={today} />}

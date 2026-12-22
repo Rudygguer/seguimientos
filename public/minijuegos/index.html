@@ -20,6 +20,7 @@
   .btn { border:0; border-radius:14px; padding:12px 20px; font-weight:800; font-size:1rem; background:var(--acc); color:#2a1d00; cursor:pointer; }
   .btn.sec { background:var(--card2); color:var(--txt); }
   .btn.small { padding:8px 14px; font-size:.9rem; }
+  a.icon.home { display:grid; place-items:center; text-decoration:none; }
   .icon { border:0; background:var(--card); border-radius:12px; width:42px; height:42px; font-size:1.25rem; cursor:pointer; flex:none; }
   .hidden { display:none !important; }
   h2 { margin:10px 0 0; font-size:1rem; color:var(--mut); width:100%; max-width:720px; text-transform:uppercase; letter-spacing:.06em; }
@@ -54,6 +55,7 @@
 </head>
 <body>
 <header>
+  <a class="icon home" href="https://rudygguer.github.io/" aria-label="Volver a Mis apps" title="Mis apps">🏠</a>
   <button class="icon hidden" id="back" aria-label="Volver al menú">←</button>
   <h1 id="title">🎮 Minijuegos</h1>
   <span id="score"></span>

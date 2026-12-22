@@ -35,6 +35,7 @@ main {
   flex-direction: column;
   gap: 16px;
 }
+.home-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-bottom: -8px; padding: 4px 12px; border-radius: 999px; background: var(--tarjeta, #fff); border: 1px solid #0000001a; color: var(--suave); font-size: 13px; font-weight: 700; text-decoration: none; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .eyebrow { margin: 0 0 2px; font-size: 14px; font-weight: 600; color: var(--suave); }
 .muted { font-size: 13px; color: var(--suave); }
