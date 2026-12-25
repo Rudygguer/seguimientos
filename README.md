@@ -54,3 +54,14 @@ Se elige dificultad (fácil, normal o difícil); hay un récord por juego y difi
 - `juegos/<juego>.js`: un archivo por juego. Para quitar uno, borra su archivo y su línea `<script>` en `index.html`.
 
 Se abre en `minijuegos/` (en desarrollo: `npm run dev` y luego `/minijuegos/index.html`).
+
+## Mi turno
+
+Página aparte en `public/trabajo/` (sin dependencias) para llevar las horas del trabajo desde la PC: login, logout, breaks y cortes de Internet, con segundos.
+
+- Break y Sin Internet pausan el cronómetro y llevan su propia cuenta. Para las metas solo cuenta el tiempo trabajado; el historial muestra también trabajado + break.
+- Las metas por día y por mes se editan en la página. Al llegar a la del mes, los breaks aparecen como pagados.
+- Cualquier hora se puede corregir a mano. Si faltó un logout, la página pide la hora.
+- Los datos se guardan solo en ese navegador (`localStorage`, sin copia de respaldo) y la página abre sin Internet (`sw.js` propio).
+
+`logica.js` tiene los cálculos (pruebas en `src/__tests__/trabajo.test.js`) y `app.js` la pantalla. Se abre en `trabajo/` (en desarrollo: `/trabajo/index.html`).
