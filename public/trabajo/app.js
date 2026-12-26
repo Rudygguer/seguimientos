@@ -1,14 +1,15 @@
 // Pantalla y guardado del control de turno. Los cálculos están en logica.js.
 import * as L from './logica.js'
+import { iniciarApariencia } from './apariencia.js'
 
 const LLAVE = 'trabajo-turno'
 const $ = (id) => document.getElementById(id)
 const hoy = () => L.claveDia(Date.now())
 
 // ---------- Guardado (solo en este navegador) ----------
-// dias: { "2026-01-31": { marcas: [...], meta } }, metaDia y metasMes en milisegundos.
+// dias: { "2026-01-31": { marcas: [...], meta, limite } }. metaDia, meta y limite (de break) en milisegundos.
 function leer() {
-  const vacio = { dias: {}, metaDia: null, metasMes: {} }
+  const vacio = { dias: {}, metaDia: null }
   const texto = localStorage.getItem(LLAVE)
   if (!texto) return vacio
   try {
@@ -40,7 +41,7 @@ const marcasDe = (clave, d = datos) => d.dias[clave]?.marcas ?? []
 
 function ponerMarcas(d, clave, marcas) {
   d.dias[clave] = { ...d.dias[clave], marcas }
-  if (!marcas.length && !d.dias[clave].meta) delete d.dias[clave]
+  if (!marcas.length && !d.dias[clave].meta && !d.dias[clave].limite) delete d.dias[clave]
 }
 
 // ---------- Ayudas de pantalla ----------
@@ -137,9 +138,9 @@ function barra(fn) {
 function pintarMetaDia() {
   const propia = datos.dias[hoy()]?.meta
   const meta = propia ?? datos.metaDia
-  const cab = el('div', { className: 'cab' }, el('h2', {}, 'Meta de hoy'), meta && boton('Cambiar solo hoy', formMetaHoy, 'mini'))
+  const cab = el('div', { className: 'cab' }, el('h2', {}, 'Meta de hoy'), meta && boton('Cambiar', formMeta, 'mini'))
   if (!meta) {
-    $('metaDia').replaceChildren(cab, el('p', { className: 'mut' }, 'Escribe cuántas horas quieres hacer al día para ver a qué hora terminas.'), el('p', { style: 'margin-top:12px' }, boton('Poner mis metas', formMetas)))
+    $('metaDia').replaceChildren(cab, el('p', { className: 'mut' }, 'Escribe cuántas horas quieres hacer al día para ver a qué hora terminas.'), el('p', { style: 'margin-top:12px' }, boton('Poner mi meta', formMeta)))
     return
   }
   const falta = () => meta - totHoy().trabajo
@@ -157,48 +158,31 @@ function pintarMetaDia() {
   )
 }
 
+// El límite de break es de cada día y lo pone la persona; sin límite solo se cuenta.
+const limiteDe = (clave) => datos.dias[clave]?.limite
+
+function saldoBreak(clave, usado) {
+  const queda = limiteDe(clave) - usado
+  return queda >= 0 ? `Te quedan ${L.duracion(queda)}.` : `Te pasaste por ${L.duracion(-queda)}.`
+}
+
+function pintarMetaBreak() {
+  const clave = hoy()
+  const limite = limiteDe(clave)
+  const usado = () => totHoy().break
+  const panel = $('metaBreak')
+  panel.replaceChildren(
+    el('div', { className: 'cab' }, el('h2', {}, 'Break de hoy'), boton(limite ? 'Cambiar límite' : 'Poner límite', () => formLimite(clave), 'mini')),
+    el('p', { className: 'meta' }, () => L.duracion(usado()), limite && el('small', {}, ` de ${L.duracion(limite)}`)),
+    ...(limite
+      ? [barra(() => usado() / limite), el('p', {}, () => saldoBreak(clave, usado()))]
+      : [el('p', { className: 'mut' }, 'Pon el límite de hoy para ver cuánto te queda.')]),
+  )
+  vivos.push({ nodo: panel, fn: () => panel.classList.toggle('pasado', limite > 0 && usado() > limite) })
+}
+
 function rangoMes(mes) {
   return L.totalesRango(datos.dias, `${mes}-01`, `${mes}-31`, Date.now())
-}
-
-function pago(mes, meta) {
-  const tot = rangoMes(mes)
-  return tot.trabajo >= meta
-    ? `¡Llegaste a la meta! Se pagan tus breaks (${L.duracion(tot.break)}): total ${L.duracion(tot.trabajo + tot.break)}.`
-    : `Breaks del mes: ${L.duracion(tot.break)}. ${mes < hoy().slice(0, 7) ? 'No se pagan: no se llegó a la meta.' : 'Aún no se pagan.'}`
-}
-
-function cajaPago(mes, meta) {
-  const p = el('p', { className: 'pago' }, () => pago(mes, meta))
-  vivos.push({ nodo: p, fn: () => p.classList.toggle('si', rangoMes(mes).trabajo >= meta) })
-  return p
-}
-
-function pintarMetaMes() {
-  const clave = hoy()
-  const mes = clave.slice(0, 7)
-  const meta = L.metaDelMes(datos.metasMes, mes)
-  const cab = el('div', { className: 'cab' }, el('h2', {}, 'Meta del mes'), meta && boton('Cambiar', formMetas, 'mini'))
-  if (!meta) {
-    $('metaMes').replaceChildren(cab, el('p', { className: 'mut' }, 'Escribe las horas del mes que necesitas para que te paguen los breaks.'), el('p', { style: 'margin-top:12px' }, boton('Poner mis metas', formMetas)))
-    return
-  }
-  const habiles = L.diasHabilesRestantes(clave)
-  $('metaMes').replaceChildren(
-    cab,
-    el('p', { className: 'meta' }, () => L.duracion(rangoMes(mes).trabajo), el('small', {}, ` de ${L.duracion(meta)}`)),
-    barra(() => rangoMes(mes).trabajo / meta),
-    el('p', {}, () => {
-      const t = rangoMes(mes).trabajo
-      if (t >= meta) return 'Ya tienes las horas del mes.'
-      const antesDeHoy = t - totHoy().trabajo
-      const ritmo = habiles
-        ? ` Necesitas ${L.duracion(Math.ceil((meta - antesDeHoy) / habiles / 1000) * 1000)} por día (${habiles === 1 ? 'queda 1 día' : `quedan ${habiles} días`} de lunes a viernes).`
-        : ' Ya no quedan días de lunes a viernes este mes.'
-      return `Te faltan ${L.duracion(meta - t)}.${ritmo}`
-    }),
-    cajaPago(mes, meta),
-  )
 }
 
 // ---------- Tramos de un día ----------
@@ -229,10 +213,11 @@ function pintarDia() {
   if (!diaAbierto) return
   const clave = diaAbierto
   $('dlgDia').replaceChildren(
-    el('div', { className: 'cab' }, el('h2', {}, fechaTexto(clave, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })), boton('Agregar tramo', () => formTramo(clave), 'mini')),
+    el('div', { className: 'cab' }, el('h2', {}, fechaTexto(clave, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })), boton('Límite de break', () => formLimite(clave), 'mini'), boton('Agregar tramo', () => formTramo(clave), 'mini')),
     L.faltaLogout(marcasDe(clave), clave, Date.now()) && el('p', { className: 'error' }, 'Falta la hora de logout. Corrige el último tramo y escribe la hora de fin.') || '',
     tablaTramos(clave),
     cifras(() => L.totalesDia(marcasDe(clave), clave, Date.now())),
+    limiteDe(clave) ? el('p', { className: 'mut' }, () => `Límite de break: ${L.duracion(limiteDe(clave))}. ${saldoBreak(clave, L.totalesDia(marcasDe(clave), clave, Date.now()).break)}`) : '',
     el('div', { className: 'fin' }, boton('Cerrar', () => $('dlgDia').close(), 'der')),
   )
 }
@@ -256,7 +241,7 @@ function pintarHistorial() {
     pintar()
   }
   const claves = Object.keys(datos.dias).filter((c) => c.startsWith(mes) && marcasDe(c).length).sort().reverse()
-  const celdas = (fn) => [(t) => t.trabajo, (t) => t.break, (t) => t.trabajo + t.break, (t) => t.issue].map((c) => el('td', {}, () => L.duracion(c(fn()))))
+  const celdas = (fn, limite) => [(t) => t.trabajo, (t) => t.break, (t) => t.trabajo + t.break, (t) => t.issue].map((c, i) => el('td', {}, () => L.duracion(c(fn())), i === 1 && limite && ` de ${L.duracion(limite)}`))
   const filas = []
   let semana = null
   for (const c of claves) {
@@ -270,10 +255,9 @@ function pintarHistorial() {
     }
     filas.push(el('tr', {},
       el('td', {}, fechaTexto(c), L.faltaLogout(marcasDe(c), c, Date.now()) && el('span', { className: 'error' }, ' falta logout')),
-      celdas(() => L.totalesDia(marcasDe(c), c, Date.now())),
+      celdas(() => L.totalesDia(marcasDe(c), c, Date.now()), limiteDe(c)),
       el('td', {}, boton('Ver', () => abrirDia(c), 'mini'))))
   }
-  const meta = L.metaDelMes(datos.metasMes, mes)
   const siguiente = boton('→', () => mover(1), 'mini')
   siguiente.disabled = mes === actual
   siguiente.setAttribute('aria-label', 'Mes siguiente')
@@ -287,7 +271,6 @@ function pintarHistorial() {
           el('tbody', {}, filas),
           el('tfoot', {}, el('tr', { className: 'semana' }, el('td', {}, 'Total del mes'), celdas(() => rangoMes(mes)), el('td')))))
       : el('p', { className: 'mut' }, 'No hay registros en este mes.'),
-    meta && mes !== actual ? cajaPago(mes, meta) : '',
   )
 }
 
@@ -342,33 +325,35 @@ function horasDe(input) {
   return ms
 }
 
-function formMetas() {
-  const mes = hoy().slice(0, 7)
-  const [dia, lDia] = campo('Horas por día', { type: 'text', placeholder: 'Ejemplo: 8 u 8:30', value: L.escribirHoras(datos.metaDia) })
-  const [total, lTotal] = campo('Horas por mes para que paguen los breaks', { type: 'text', placeholder: 'Ejemplo: 160', value: L.escribirHoras(L.metaDelMes(datos.metasMes, mes)) })
-  abrirForm('Mis metas', [lDia, lTotal, el('p', { className: 'mut' }, 'La meta mensual se aplica desde este mes; los meses pasados conservan la suya.')], () => {
-    const metaDia = horasDe(dia)
-    const metaMes = horasDe(total)
+// Cambia un dato propio del día (meta o límite); vacío lo quita.
+function ponerDato(d, clave, nombre, valor) {
+  const dia = { marcas: [], ...d.dias[clave] }
+  if (valor) dia[nombre] = valor
+  else delete dia[nombre]
+  d.dias[clave] = dia
+  ponerMarcas(d, clave, dia.marcas)
+}
+
+function formMeta() {
+  const clave = hoy()
+  const [normal, lNormal] = campo('Horas por día', { type: 'text', placeholder: 'Ejemplo: 8 u 8:30', value: L.escribirHoras(datos.metaDia) })
+  const [solo, lSolo] = campo('Solo hoy (vacío = lo de todos los días)', { type: 'text', value: L.escribirHoras(datos.dias[clave]?.meta) })
+  abrirForm('Meta de horas', [lNormal, lSolo], () => {
+    const metaDia = horasDe(normal)
+    const meta = horasDe(solo)
     cambiar((d) => {
       d.metaDia = metaDia
-      // Guardar null deja este mes sin meta, sin tocar los anteriores.
-      if (metaMes !== L.metaDelMes(d.metasMes, mes)) d.metasMes[mes] = metaMes
+      ponerDato(d, clave, 'meta', meta)
     })
   })
 }
 
-function formMetaHoy() {
-  const clave = hoy()
-  const [h, lH] = campo('Horas de hoy (vacío = tu meta normal)', { type: 'text', value: L.escribirHoras(datos.dias[clave]?.meta ?? datos.metaDia) })
-  abrirForm('Meta solo para hoy', [lH], () => {
-    const meta = horasDe(h)
-    cambiar((d) => {
-      const dia = { marcas: [], ...d.dias[clave] }
-      if (meta && meta !== d.metaDia) dia.meta = meta
-      else delete dia.meta
-      d.dias[clave] = dia
-      ponerMarcas(d, clave, dia.marcas)
-    })
+function formLimite(clave) {
+  const [b, lB] = campo('Minutos de break (también sirve 1:15)', { type: 'text', placeholder: 'Ejemplo: 45', value: limiteDe(clave) ? limiteDe(clave) / 60000 : '' })
+  abrirForm(`Límite de break · ${fechaTexto(clave)}`, [lB, el('p', { className: 'mut' }, 'Vale solo para este día. Déjalo vacío para no tener límite.')], () => {
+    const limite = L.leerBreak(b.value)
+    if (Number.isNaN(limite)) throw new Error('Escribe los minutos (45) o las horas y minutos (1:15).')
+    cambiar((d) => ponerDato(d, clave, 'limite', limite))
   })
 }
 
@@ -396,7 +381,7 @@ function pintar() {
   pintarReloj()
   pintarHoy()
   pintarMetaDia()
-  pintarMetaMes()
+  pintarMetaBreak()
   pintarHistorial()
   pintarDia()
   latir()
@@ -409,7 +394,7 @@ function latir() {
   document.title = e === 'fuera' ? 'Mi turno' : `${L.duracion(totHoy().trabajo)} · ${ESTADOS[e].titulo}`
 }
 
-$('ajustes').onclick = formMetas
+iniciarApariencia(el, boton)
 window.addEventListener('storage', (ev) => {
   if (ev.key !== LLAVE && ev.key !== null) return
   if ($('dlgForm').open) $('dlgForm').close()

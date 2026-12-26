@@ -59,9 +59,11 @@ Se abre en `minijuegos/` (en desarrollo: `npm run dev` y luego `/minijuegos/inde
 
 Página aparte en `public/trabajo/` (sin dependencias) para llevar las horas del trabajo desde la PC: login, logout, breaks y cortes de Internet, con segundos.
 
-- Break y Sin Internet pausan el cronómetro y llevan su propia cuenta. Para las metas solo cuenta el tiempo trabajado; el historial muestra también trabajado + break.
-- Las metas por día y por mes se editan en la página. Al llegar a la del mes, los breaks aparecen como pagados.
+- Break y Sin Internet pausan el cronómetro y llevan su propia cuenta. El historial muestra también trabajado + break.
+- La meta de horas por día se edita en la página y se puede cambiar solo por hoy.
+- El break se cuenta siempre; si ese día se pone un límite, muestra cuánto queda o por cuánto se pasó.
+- **Apariencia:** temas, colores a gusto e imagen de fondo con atenuado y transparencia.
 - Cualquier hora se puede corregir a mano. Si faltó un logout, la página pide la hora.
-- Los datos se guardan solo en ese navegador (`localStorage`, sin copia de respaldo) y la página abre sin Internet (`sw.js` propio).
+- Los datos se guardan solo en ese navegador (`localStorage`, y la imagen en IndexedDB, sin copia de respaldo) y la página abre sin Internet (`sw.js` propio).
 
-`logica.js` tiene los cálculos (pruebas en `src/__tests__/trabajo.test.js`) y `app.js` la pantalla. Se abre en `trabajo/` (en desarrollo: `/trabajo/index.html`).
+`logica.js` tiene los cálculos (pruebas en `src/__tests__/trabajo.test.js`) `app.js` la pantalla y `apariencia.js` los colores y el fondo. Se abre en `trabajo/` (en desarrollo: `/trabajo/index.html`).

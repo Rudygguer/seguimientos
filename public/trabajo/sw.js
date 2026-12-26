@@ -1,12 +1,12 @@
 // Permite abrir el control de turno sin Internet.
 // Trae lo más nuevo; si no hay conexión o tarda demasiado, usa la copia guardada.
-const CACHE = 'trabajo-v1'
-const ARCHIVOS = ['./', './logica.js', './app.js', '../favicon.svg']
+const CACHE = 'trabajo-v2'
+const ARCHIVOS = ['./', './logica.js', './app.js', './apariencia.js', '../favicon.svg']
 const ESPERA = 2500
 
 self.addEventListener('install', (e) => {
   self.skipWaiting()
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)))
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'reload' })))))
 })
 
 self.addEventListener('activate', (e) => {
@@ -21,7 +21,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request
   if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return
-  const red = fetch(req).then(async (res) => {
+  // no-cache: pregunta siempre si hay versión nueva, para no mezclar archivos de versiones distintas.
+  const red = fetch(req, { cache: 'no-cache' }).then(async (res) => {
     if (res.ok) await (await caches.open(CACHE)).put(req, res.clone())
     return res
   })

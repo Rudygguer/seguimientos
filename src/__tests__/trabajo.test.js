@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as L from '../../public/trabajo/logica.js'
+import { COLORES, TEMAS, dificiles } from '../../public/trabajo/apariencia.js'
 
 const D = '2026-12-14' // lunes
 const h = (t, d = D) => L.momento(d, t)
@@ -70,12 +71,15 @@ describe('metas', () => {
     expect(['8', '8.5', '8,5', '8:30', ''].map(L.leerHoras)).toEqual([480 * MIN, 510 * MIN, 510 * MIN, 510 * MIN, null])
     expect([L.leerHoras('ocho'), L.leerHoras('0')]).toEqual([NaN, NaN])
   })
-  it('cambiar la meta no altera los meses pasados', () => {
-    const metas = { '2026-10': 160, '2026-12': 170 }
-    expect(['2026-09', '2026-11', '2026-12', '2027-01'].map((x) => L.metaDelMes(metas, x))).toEqual([160, 160, 170, 170])
+  it('lee el límite de break en minutos u horas', () => {
+    expect(['45', '90', '1:15', ''].map(L.leerBreak)).toEqual([45 * MIN, 90 * MIN, 75 * MIN, null])
+    expect(['0', 'x', '1:75', '1.5'].map(L.leerBreak)).toEqual([NaN, NaN, NaN, NaN])
   })
-  it('cuenta días de lunes a viernes, incluido hoy', () => {
-    expect(L.diasHabilesRestantes('2026-12-25')).toBe(5)
-    expect(L.diasHabilesRestantes('2027-01-30')).toBe(0)
+})
+
+describe('apariencia', () => {
+  it.each(Object.entries(TEMAS))('el tema %s tiene todos los colores y se lee bien', (_, t) => {
+    expect(Object.keys(t).sort()).toEqual(Object.keys(COLORES).sort())
+    expect(dificiles(t)).toEqual([])
   })
 })

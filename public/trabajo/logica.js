@@ -57,6 +57,15 @@ export function leerHoras(texto) {
   return horas > 0 ? Math.round(horas * 3600) * 1000 : NaN
 }
 
+// Límite de break: "45" son minutos y "1:15" es 1 hora y 15. Vacío = sin límite (null).
+export function leerBreak(texto) {
+  const t = texto.trim()
+  if (!t) return null
+  const [, h = 0, m] = t.match(/^(?:(\d+):(?=[0-5]\d$))?(\d+)$/) ?? []
+  const min = h * 60 + Number(m)
+  return min > 0 ? min * 60000 : NaN
+}
+
 export function escribirHoras(ms) {
   if (!ms) return ''
   const min = Math.round(ms / 60000)
@@ -161,22 +170,4 @@ export function agregarTramo(marcas, { e, ini, fin, nota }, ahora) {
     { ...estadoEn(marcas, fin), t: fin },
     ...marcas.filter((m) => m.t > fin),
   ])
-}
-
-// ---------- Metas ----------
-// La meta mensual vale desde el mes en que se guarda, para no cambiar meses pasados.
-export function metaDelMes(metas, mes) {
-  const meses = Object.keys(metas).sort()
-  const m = meses.findLast((x) => x <= mes) ?? meses[0]
-  return m ? metas[m] : null
-}
-
-// Días de lunes a viernes desde esa fecha (incluida) hasta fin de mes.
-export function diasHabilesRestantes(clave) {
-  let n = 0
-  for (let c = clave; c.slice(0, 7) === clave.slice(0, 7); c = sumarDias(c, 1)) {
-    const dia = fechaDe(c).getDay()
-    if (dia > 0 && dia < 6) n++
-  }
-  return n
 }
