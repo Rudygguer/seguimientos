@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest'
+import { ALIMENTOS, PLATOS, REPARTO } from '../../public/miplan/comidas.js'
+import { CARDIO, CUIDADOS, EJERCICIOS, EQUIPO, PATRONES } from '../../public/miplan/ejercicios.js'
+import * as L from '../../public/miplan/logica.js'
+
+const anio = new Date().getFullYear()
+const p = (x = {}) => ({
+  sexo: 'mujer', nacimiento: anio - 35, estatura: 160, meta: 65, ritmo: 0.5, actividad: 1, nivel: 1, minutos: 30, comidas: 5,
+  dias: [0, 2, 4], equipo: [], cuidado: [], salud: [], noComo: [], ...x,
+})
+const LUN = '2026-12-21'
+const estado = (x = {}) => ({ perfil: p(), inicio: '2026-12-01', ajuste: 0, pesos: {}, dias: {}, ...x })
+const pesar = (ini, porDia, n = 20, desde = '2026-12-01') =>
+  Object.fromEntries(Array.from({ length: n }, (_, i) => [L.sumar(desde, i), ini + porDia * i]))
+
+describe('datos', () => {
+  it('los platos usan alimentos que existen y las calorías cuadran con los nutrientes', () => {
+    for (const x of PLATOS) for (const i of x.ing) expect(ALIMENTOS[i.a], `${x.id}: ${i.a}`).toBeTruthy()
+    for (const [id, a] of Object.entries(ALIMENTOS)) expect(Math.abs(4 * a.p + 4 * a.c + 9 * a.g - a.k), id).toBeLessThan(a.k * 0.15 + 8)
+    expect(new Set(PLATOS.map((x) => x.id)).size).toBe(PLATOS.length)
+  })
+  it('los ejercicios usan equipo, zonas y cuidados que existen', () => {
+    for (const x of [...EJERCICIOS, ...CARDIO]) {
+      if (x.equipo) expect(EQUIPO[x.equipo], x.id).toBeTruthy()
+      for (const c of x.evita) expect(CUIDADOS[c], x.id).toBeTruthy()
+      if (x.zona) expect(PATRONES[x.zona], x.id).toBeTruthy()
+    }
+  })
+})
+
+describe('calorías y ritmo', () => {
+  it('usa la fórmula de Mifflin-St Jeor', () => {
+    // 10*80 + 6.25*160 - 5*35 - 161 = 1464; por 1.2 + 3 días de 30 min
+    expect(L.gastoDiario(p(), 80)).toBeCloseTo(1464 * 1.2 + (3 * 30 * 3 * 80) / 60 / 7, 5)
+  })
+  it('clasifica el ritmo', () => {
+    const alto = p({ sexo: 'hombre', estatura: 175, meta: 80, actividad: 2 })
+    expect(L.evaluarRitmo(alto, 100, 0.5).nivel).toBe('bueno')
+    expect(L.evaluarRitmo(alto, 100, 0.9).nivel).toBe('exigente')
+    expect(L.evaluarRitmo(alto, 100, 1.2).nivel).toBe('riesgoso')
+    expect(L.evaluarRitmo(p(), 70, 0.7).nivel).toBe('imposible')
+    expect(L.evaluarRitmo({ ...alto, salud: ['condicion'] }, 100, 0.7).nivel).toBe('riesgoso')
+  })
+  it('nunca baja del mínimo ni supera el ritmo seguro, elija lo que elija', () => {
+    for (const sexo of ['mujer', 'hombre'])
+      for (const peso of [55, 70, 90, 130])
+        for (const estatura of [150, 165, 185])
+          for (const ritmo of [0.1, 0.5, 1, 1.5])
+            for (const ajuste of [-400, 0, 400]) {
+              const x = L.calcularPlan(p({ sexo, estatura, ritmo, meta: 50 }), peso, ajuste)
+              expect(x.objetivo).toBeGreaterThanOrEqual(L.MINIMO[sexo])
+              expect(x.ritmo).toBeLessThanOrEqual(Math.min(1, peso * 0.01))
+            }
+  })
+  it('no propone bajar en embarazo, antecedente alimentario, bajo peso o meta cumplida', () => {
+    expect(L.calcularPlan(p({ salud: ['embarazo'] }), 80).ritmo).toBe(0)
+    expect(L.calcularPlan(p({ salud: ['alimentario'] }), 80).motivo).toBe('alimentario')
+    expect(L.calcularPlan(p({ meta: 40 }), 45).motivo).toBe('bajopeso')
+    expect(L.calcularPlan(p(), 65).motivo).toBe('meta')
+  })
+})
+
+describe('revisión cada dos semanas', () => {
+  const HOY = '2026-12-20'
+  const plan = L.calcularPlan(p(), 80).ritmo
+  const comidas = { c: { D: { k: 1 }, A: { k: 1 }, C: { k: 1 } } }
+  const dias = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [L.sumar('2026-12-01', i), comidas]))
+  it('espera a tener dos semanas y suficientes pesos', () => {
+    expect(L.revisar(estado({ inicio: '2026-12-15', pesos: pesar(80, 0) }), HOY).estado).toBe('falta')
+    expect(L.revisar(estado({ pesos: { '2026-12-01': 80, [HOY]: 79 } }), HOY).estado).toBe('falta')
+  })
+  it('mide el ritmo real', () => expect(L.ritmoReal(pesar(80, -0.1), '2026-12-01', HOY)).toBeCloseTo(0.7, 5))
+  it('si va como se esperaba no cambia nada', () => expect(L.revisar(estado({ pesos: pesar(81, -plan / 7), dias }), HOY).estado).toBe('bien'))
+  it('si no baja propone un poco menos, pero primero pide anotar', () => {
+    const pr = p({ actividad: 2 })
+    expect(L.revisar(estado({ perfil: pr, pesos: pesar(80, 0), dias }), HOY)).toMatchObject({ estado: 'cambiar', cambio: -150 })
+    expect(L.revisar(estado({ perfil: pr, pesos: pesar(80, 0) }), HOY).estado).toBe('registrar')
+  })
+  it('si baja demasiado rápido propone comer más', () => {
+    const r = L.revisar(estado({ pesos: pesar(84, -0.2) }), HOY)
+    expect(r).toMatchObject({ estado: 'cambiar', cambio: 150, rapido: true })
+  })
+})
+
+describe('menú', () => {
+  it('cada día queda cerca de las calorías del plan', () => {
+    for (const comidas of [3, 4, 5])
+      for (const obj of [1200, 1500, 1800, 2200, 2600])
+        for (const [dia, cs] of Object.entries(L.menuSemana(LUN, p({ comidas }), obj))) {
+          const k = cs.reduce((s, c) => s + c.k, 0)
+          expect(Math.abs(k - obj) / obj, `${dia} ${comidas} comidas ${obj}: ${k}`).toBeLessThan(0.08)
+        }
+  })
+  it('respeta lo que la persona no come y los cambios a mano', () => {
+    const noComo = ['pollo', 'res', 'molida', 'cerdo', 'tilapia', 'atun', 'leche', 'queso', 'yogur']
+    const m = L.menuSemana(LUN, p({ noComo }), 1500, { [`${LUN}A`]: 'lentejas', [`${LUN}D`]: 'changua' })
+    for (const c of Object.values(m).flat()) {
+      expect(c.plato).toBeTruthy()
+      expect(c.items.some((i) => noComo.includes(i.a))).toBe(false)
+    }
+    expect(m[LUN].find((c) => c.m === 'A').plato.id).toBe('lentejas')
+  })
+  it('no repite plato el mismo día ni días seguidos', () => {
+    const dias = Object.values(L.menuSemana(LUN, p(), 1600)).map((d) => d.map((c) => c.plato.id))
+    dias.forEach((d, i) => {
+      expect(new Set(d).size).toBe(d.length)
+      if (i) expect(d.filter((x) => dias[i - 1].includes(x))).toEqual([])
+    })
+  })
+  it('dos personas con los mismos gustos reciben los mismos platos con porciones distintas', () => {
+    const a = Object.values(L.menuSemana(LUN, p(), 1300)).flat()
+    const b = Object.values(L.menuSemana(LUN, p(), 2100)).flat()
+    expect(a.map((c) => c.plato.id)).toEqual(b.map((c) => c.plato.id))
+    expect(a.map((c) => c.k)).not.toEqual(b.map((c) => c.k))
+  })
+  it('sin opciones deja el espacio vacío en vez de usar algo prohibido', () => {
+    const m = L.menuSemana(LUN, p({ noComo: Object.keys(ALIMENTOS) }), 1500)
+    expect(m[LUN].every((c) => c.plato === null)).toBe(true)
+  })
+  it('escribe medidas caseras', () => {
+    expect(L.medida('arroz', 180)).toBe('1½ pocillos')
+    expect(L.medida('arepa', 40)).toBe('½ arepa mediana')
+  })
+  it('el reparto suma 1', () => {
+    for (const r of Object.values(REPARTO)) expect(Object.values(r).reduce((a, b) => a + b)).toBeCloseTo(1)
+  })
+})
+
+describe('ejercicio', () => {
+  it('siempre hay rutina, cabe en el tiempo y respeta equipo y cuidados', () => {
+    const equipos = [[], ['mancuernas'], ['gimnasio'], Object.keys(EQUIPO)]
+    const cuidados = [[], ['rodilla'], ['espalda'], ['hombro'], ['rodilla', 'espalda', 'hombro']]
+    for (const equipo of equipos) for (const cuidado of cuidados) for (const minutos of [15, 20, 30, 45, 60]) for (const nivel of [1, 2, 3]) {
+      const x = p({ equipo, cuidado, minutos, dias: [0, 1, 2, 3, 4, 5, 6] })
+      for (let d = 0; d < 7; d++) {
+        const r = L.rutina(x, { nivel, vuelta: 0, fase: 0 }, d, { '0-1': 2 })
+        if (r.tipo === 'cardio') {
+          expect(r.vueltas * (r.fuerte + r.suave) + r.calentar + r.cerrar).toBeLessThanOrEqual(minutos)
+          continue
+        }
+        expect(r.lista.length).toBeGreaterThanOrEqual(2)
+        expect(new Set(r.lista.map((y) => y.x.id)).size).toBe(r.lista.length)
+        for (const { x: e } of r.lista) {
+          expect(!e.equipo || equipo.includes(e.equipo)).toBe(true)
+          expect(e.evita.some((c) => cuidado.includes(c))).toBe(false)
+        }
+      }
+    }
+  })
+  it('descansa los días no elegidos y sube con las rutinas cumplidas', () => {
+    expect(L.rutina(p(), { nivel: 1, vuelta: 0, fase: 0 }, 1)).toBe(null)
+    const dias = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [L.sumar(LUN, i), { fin: true }]))
+    expect(L.etapa(estado({ dias }))).toMatchObject({ n: 4, vuelta: 1, fase: 0, nivel: 2 })
+  })
+})
+
+describe('copia de seguridad', () => {
+  it('lee una copia buena y rechaza lo demás', () => {
+    const datos = estado({ pesos: { [LUN]: 80 } })
+    expect(L.leerCopia(JSON.stringify({ app: 'miplan', datos }))).toEqual(datos)
+    expect(L.leerCopia('hola')).toBe(null)
+    expect(L.leerCopia('{"app":"otra"}')).toBe(null)
+    expect(L.leerCopia(JSON.stringify({ app: 'miplan', datos: { ...datos, perfil: {} } }))).toBe(null)
+  })
+})
