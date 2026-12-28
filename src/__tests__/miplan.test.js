@@ -238,6 +238,25 @@ describe('anotar comida y medidas', () => {
     expect(L.buscar(ACTIVIDADES, 'caminadora electrica')[0].n).toBe('Caminadora eléctrica')
     expect(L.buscar(ACTIVIDADES, 'natación')[0].n).toBe('Nadar')
   })
+  it('marca series y completa la rutina', () => {
+    const pasos = [{ i: 0, id: 'a', series: 1 }, { i: 1, id: 'b', series: 2 }]
+    const d = {}
+    expect(L.marcarSeries(d, pasos, 1, 1)).toBe(false)
+    expect(d).toMatchObject({ fin: false, parte: 0.25, series: { b: 1 } })
+    L.marcarSeries(d, pasos, 0, 1)
+    expect(L.marcarSeries(d, pasos, 1, 2)).toBe(true)
+    expect(L.ejercicioDia({ inicio: LUN, perfil: p({ minutos: 30 }), dias: { [LUN]: d } }, LUN).lleva).toBe(30)
+    // Quitar una de un día cumplido deja las demás marcadas.
+    const e = { fin: true }
+    L.marcarSeries(e, pasos, 1, 0)
+    expect(e).toMatchObject({ fin: false, series: { a: 1 }, parte: 0.5 })
+  })
+  it('la rutina de un día no cambia al terminarla', () => {
+    const dias = Object.fromEntries([0, 2, 4].map((i) => [L.sumar(LUN, i), { fin: true }]))
+    const e = { perfil: p({ dias: [0, 2, 4] }), dias }
+    expect(L.etapa(e).n).toBe(1)
+    expect(L.etapa(e, L.sumar(LUN, 4)).n).toBe(0)
+  })
   it('suma los minutos de ejercicio del día y de la semana', () => {
     const e = { inicio: LUN, perfil: p({ dias: [0, 2, 4], minutos: 30 }), dias: { [LUN]: { fin: true, ej: [{ min: 20 }] }, [L.sumar(LUN, 1)]: { ej: [{ min: 45 }] } } }
     expect(L.ejercicioDia(e, LUN)).toEqual({ meta: 30, lleva: 50 })

@@ -343,7 +343,7 @@ function peso(g, liquido) {
 export function ejercicioDia(e, k) {
   const toca = k >= e.inicio && e.perfil.dias.includes(diaSemana(k)) ? e.perfil.minutos : 0
   const d = e.dias[k]
-  return { meta: toca, lleva: (d?.fin ? e.perfil.minutos : 0) + (d?.ej || []).reduce((s, x) => s + (Number(x.min) || 0), 0) }
+  return { meta: toca, lleva: Math.round(e.perfil.minutos * (d?.fin ? 1 : d?.parte || 0)) + (d?.ej || []).reduce((s, x) => s + (Number(x.min) || 0), 0) }
 }
 // Lo mismo de lunes a domingo, con el total.
 export function ejercicioSemana(e, k) {
@@ -352,8 +352,21 @@ export function ejercicioSemana(e, k) {
   return { dias, meta: total('meta'), lleva: total('lleva') }
 }
 
-export function etapa(e) {
-  const hechas = Object.values(e.dias).filter((d) => d.fin).length
+// Series hechas de un paso. Un día marcado como cumplido las tiene todas.
+export const seriesHechas = (d, p) => (d?.fin ? p.series : Math.min(p.series, Number(d?.series?.[p.id]) || 0))
+// Anota cuántas series van de un paso. Devuelve true si con esto se completó la rutina.
+export function marcarSeries(d, pasos, i, n) {
+  d.series = Object.fromEntries(pasos.map((p) => [p.id, p.i === i ? n : seriesHechas(d, p)]).filter(([, x]) => x > 0))
+  const antes = d.fin
+  d.fin = false
+  d.parte = pasos.reduce((s, p) => s + seriesHechas(d, p) / p.series, 0) / pasos.length
+  d.fin = pasos.every((p) => seriesHechas(d, p) >= p.series)
+  return d.fin && !antes
+}
+
+// En qué va el plan. Con `antesDe` solo cuenta lo hecho antes de ese día, para que su rutina no cambie al terminarla.
+export function etapa(e, antesDe = '9999') {
+  const hechas = Object.entries(e.dias).filter(([k, d]) => d.fin && k < antesDe).length
   const n = Math.floor(hechas / Math.max(1, e.perfil.dias.length))
   const vuelta = Math.floor(n / 4)
   return { n, vuelta, fase: n % 4, nivel: Math.min(3, e.perfil.nivel + vuelta) }
