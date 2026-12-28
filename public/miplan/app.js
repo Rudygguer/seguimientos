@@ -11,6 +11,8 @@ const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', '
 const hoy = () => L.clave(new Date())
 const larga = (k) => L.fecha(k).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })
 const corta = (k) => L.fecha(k).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
+// "unas 24 semanas (5 meses y 2 semanas)"
+const tiempo = (s) => (s < 4 ? `unas ${s} ${s === 1 ? 'semana' : 'semanas'}`.replace('unas 1 ', 'una ') : `unas ${s} semanas (${L.enMeses(s)})`)
 const mayus = (t) => t[0].toUpperCase() + t.slice(1)
 
 // ---------- Guardado ----------
@@ -178,7 +180,7 @@ function verProgreso() {
       <div class="cifra"><dt>${bajo >= 0 ? 'Has bajado' : 'Has subido'}</dt><dd>${num(Math.abs(bajo), 1)} kg</dd></div>
       <div class="cifra"><dt>Meta</dt><dd>${num(E.perfil.meta, 1)} kg</dd></div>
       <div class="cifra"><dt>Llegarías hacia</dt><dd>${pl.semanas ? mayus(L.fecha(L.sumar(hoy(), pl.semanas * 7)).toLocaleDateString('es-CO', { month: 'short', year: 'numeric' })) : 'Mantener'}</dd></div>
-    </dl><div class="fila"><button class="fuerte" data-act="pesar">Anotar peso</button><button data-act="cintura">Anotar cintura</button></div></section>
+    </dl>${pl.semanas ? `<p>A este ritmo te faltan ${tiempo(pl.semanas)}.</p>` : ''}<div class="fila"><button class="fuerte" data-act="pesar">Anotar peso</button><button data-act="cintura">Anotar cintura</button></div></section>
   <section class="panel"><h2>Tu peso en kilos</h2>${ks.length > 1 ? grafica(ks) : '<p class="mut">Cuando anotes tu peso dos días verás aquí la gráfica.</p>'}
     ${ks.length ? `<details ${abierto('tp')}><summary>Ver todos los pesos</summary><table><tr><th>Fecha</th><th>Peso</th><th></th></tr>${[...ks].reverse().map((k) => `<tr><td>${corta(k)}</td><td>${num(E.pesos[k], 1)} kg</td><td><button class="plano" data-act="borrarPeso" data-v="${k}">Borrar</button></td></tr>`).join('')}</table></details>` : ''}</section>
   ${revision()}
@@ -321,7 +323,7 @@ function pintarRitmo() {
   if (motivo) return (caja.innerHTML = `<div class="aviso exigente"><b>Plan para mantener</b>${motivo === 'meta' ? 'Tu meta es igual o mayor que tu peso de hoy, así que el menú será para mantenerlo.' : MOTIVOS[motivo]}</div>`)
   const r = L.evaluarRitmo(f, f.peso, f.ritmo, ajuste)
   const pl = L.calcularPlan(f, f.peso, ajuste)
-  const llega = pl.semanas ? ` Llegarías a ${num(f.meta, 1)} kg en unas ${pl.semanas} semanas.` : ''
+  const llega = pl.semanas ? ` Llegarías a ${num(f.meta, 1)} kg en ${tiempo(pl.semanas)}.` : ''
   const seguro = ['riesgoso', 'imposible'].includes(r.nivel)
     ? r.maximo > 0
       ? `<p>Tu plan se hará con <b>${num(r.maximo, 1)} kg por semana</b>, lo más alto que es seguro para ti: ${num(pl.objetivo)} calorías al día.${llega}</p>`

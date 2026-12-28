@@ -107,6 +107,16 @@ export function calcularPlan(p, peso, ajuste = 0) {
   }
 }
 
+// 31 -> "7 meses"; 24 -> "5 meses y 2 semanas". Un mes tiene unas 4,35 semanas.
+export function enMeses(semanas) {
+  let m = Math.floor(semanas / 4.345)
+  let s = Math.round(semanas - m * 4.345)
+  if (s >= 4) [m, s] = [m + 1, 0]
+  const meses = m && `${m} ${m === 1 ? 'mes' : 'meses'}`
+  const sem = s && `${s} ${s === 1 ? 'semana' : 'semanas'}`
+  return [meses, sem].filter(Boolean).join(' y ')
+}
+
 // ---------- Peso ----------
 // Promedio de los pesos de los 7 días que terminan en `hasta`; si no hay, el último anterior.
 export function pesoActual(pesos, hasta) {

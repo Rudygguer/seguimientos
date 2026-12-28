@@ -60,6 +60,10 @@ describe('calorías y ritmo', () => {
   })
 })
 
+it('pasa semanas a meses y semanas', () => {
+  expect([1, 3, 4, 5, 9, 24, 31, 52].map(L.enMeses)).toEqual(['1 semana', '3 semanas', '1 mes', '1 mes y 1 semana', '2 meses', '5 meses y 2 semanas', '7 meses y 1 semana', '12 meses'])
+})
+
 describe('revisión cada dos semanas', () => {
   const HOY = '2026-12-20'
   const plan = L.calcularPlan(p(), 80).ritmo
