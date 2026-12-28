@@ -137,6 +137,13 @@ export function ritmoReal(pesos, desde, hasta) {
   return -pend * 7
 }
 
+// Última medida de una parte del cuerpo y cuánto cambió desde la primera.
+export function cambioMedida(medidas, parte) {
+  const ks = Object.keys(medidas).filter((k) => Number.isFinite(medidas[k][parte])).sort()
+  if (!ks.length) return null
+  return { ultima: medidas[ks.at(-1)][parte], desde: ks[0], cambio: ks.length > 1 ? medidas[ks.at(-1)][parte] - medidas[ks[0]][parte] : null }
+}
+
 // Revisión cada dos semanas: compara lo esperado con lo que pasó.
 // estado: falta | bien | registrar | minimo | cambiar (con `cambio` en calorías por día)
 export function revisar(e, hoy) {
@@ -169,6 +176,18 @@ export function totalDia(d) {
     t.p += x.p || 0
   }
   return t
+}
+
+// Calorías y proteína de una cantidad de algo: `un` es 'g' (gramos) o 'u' (medida casera o porción).
+export function porCantidad(x, cant, un) {
+  const f = x.g ? (un === 'g' ? cant : cant * x.g) / 100 : cant
+  return { k: Math.round(x.k * f), p: Math.round((x.p || 0) * f) }
+}
+
+// Une lo anotado en una comida en un solo registro, o null si quedó vacía.
+export function juntar(l) {
+  if (!l.length) return null
+  return { n: l.map((x) => x.n).join(', '), k: l.reduce((s, x) => s + x.k, 0), p: l.reduce((s, x) => s + (x.p || 0), 0), l }
 }
 
 // Un día cuenta como anotado si tiene al menos las comidas principales.

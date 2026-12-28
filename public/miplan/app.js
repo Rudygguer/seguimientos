@@ -1,6 +1,8 @@
 // Pantallas de Mi plan. Los cálculos están en logica.js; las listas, en comidas.js y ejercicios.js.
+import { iniciarApariencia } from './apariencia.js'
 import { ALIMENTOS, MOMENTOS, OTRAS } from './comidas.js'
-import { CUIDADOS, EQUIPO, PATRONES } from './ejercicios.js'
+import { CUERPO } from './cuerpo.js'
+import { CUIDADOS, EQUIPO, MUSCULOS, musculosDe, PATRONES } from './ejercicios.js'
 import * as L from './logica.js'
 
 const LLAVE = 'miplan-v1'
@@ -67,6 +69,28 @@ const abierto = (id) => `data-id="${id}" ${ui.abiertos.has(id) ? 'open' : ''}`
 const ingredientes = (c) => `<ul>${c.items.map((i) => `<li>${ALIMENTOS[i.a].n}: <b>${L.medida(i.a, i.g)}</b>${ALIMENTOS[i.a].med === 'unidad' ? '' : ` <span class="mut">(${num(i.g)} g)</span>`}</li>`).join('')}</ul><p>${c.plato.como}</p>`
 const botonDia = (act, n, t, off) => `<button data-act="${act}" data-v="${n}" aria-label="${t}" ${off ? 'disabled' : ''}>${n < 0 ? '‹' : '›'}</button>`
 
+// Lo que puede comer, lo que lleva y lo que le queda. `mas` son calorías que está por agregar.
+function calorias(k, { mini = false, mas = 0 } = {}) {
+  const obj = plan().objetivo
+  const lleva = L.totalDia(E.dias[k]).k + mas
+  const queda = obj - lleva
+  return `<section class="panel tope ${mini ? 'mini' : ''}" aria-label="Calorías del día"><dl class="tres"><div><dt>Puedes comer</dt><dd>${num(obj)}</dd></div><div><dt>${mas ? 'Llevarías' : 'Llevas'}</dt><dd>${num(lleva)}</dd></div><div><dt>${queda < 0 ? 'Te pasas por' : mas ? 'Quedarían' : 'Te quedan'}</dt><dd>${num(Math.abs(queda))}</dd></div></dl>
+    <div class="barra ${queda < 0 ? 'pasa' : ''}"><i style="width:${Math.min(100, (lleva / obj) * 100)}%"></i></div><p class="mut chico">Calorías ${k === hoy() ? 'de hoy' : `del ${corta(k)}`}: ${num((lleva / obj) * 100)} %</p></section>`
+}
+
+// ---------- Figuras del cuerpo ----------
+// Cada músculo se dibuja una sola vez y se reutiliza en todos los ejercicios.
+$('#figuras').innerHTML = `<svg>${Object.entries(CUERPO).map(([s, vistas]) => Object.entries(vistas).map(([v, { zonas }]) => `<g id="${s}-${v}">${Object.entries(zonas).map(([z, ds]) => `<g id="${s}-${v}-${z}">${ds.map((d) => `<path d="${d}"/>`).join('')}</g>`).join('')}</g>`).join('')).join('')}</svg>`
+const figura = (v, dentro) => `<svg viewBox="${CUERPO[E.perfil.sexo][v].vista}" aria-hidden="true"><use href="#${E.perfil.sexo}-${v}" class="base"/>${dentro}</svg>`
+function musculos(id) {
+  const s = E.perfil.sexo
+  const [fuertes, ayudan] = musculosDe(id)
+  const pinta = (v, zs, c) => zs.filter((z) => CUERPO[s][v].zonas[z]).map((z) => `<use href="#${s}-${v}-${z}" class="${c}"/>`).join('')
+  const lista = (zs) => zs.map((z) => MUSCULOS[z]).join(', ')
+  return `<div class="cuerpos">${[['frente', 'De frente'], ['espalda', 'De espaldas']].map(([v, t]) => `<figure>${figura(v, pinta(v, ayudan, 'ayudaM') + pinta(v, fuertes, 'fuerteM'))}<figcaption>${t}</figcaption></figure>`).join('')}</div>
+    <div class="leyenda"><span><i class="m1"></i>Trabaja más: ${lista(fuertes)}</span>${ayudan.length ? `<span><i class="m2"></i>Ayudan: ${lista(ayudan)}</span>` : ''}</div>`
+}
+
 const MOTIVOS = {
   embarazo: 'En embarazo o lactancia no se debe hacer dieta para bajar de peso. El menú es para mantenerte bien alimentada; habla con tu médico.',
   alimentario: 'Por tu antecedente, la app no propone comer menos. El menú es para mantener el peso. Un profesional puede acompañarte mejor que una app.',
@@ -84,20 +108,17 @@ function verHoy() {
   const comidas = menu(L.lunes(k))[k]
   const r = L.rutina(E.perfil, L.etapa(E), L.diaSemana(k), E.cambiosEj)
   const esHoy = k === hoy()
+  const ultima = Object.keys(E.medidas).sort().at(-1)
   const sinPeso = esHoy && !Object.keys(E.pesos).some((f) => L.diasEntre(f, k) < 3 && f <= k)
   const rev = esHoy ? L.revisar(E, k) : {}
   const copiaVieja = esHoy && L.diasEntre(E.copia || E.inicio, k) >= 14
   return `
   <div class="fila">${botonDia('dia', -1, 'Día anterior', k <= E.inicio)}<h2 class="crece" style="text-align:center">${esHoy ? 'Hoy, ' : ''}${esHoy ? larga(k) : mayus(larga(k))}</h2>${botonDia('dia', 1, 'Día siguiente', esHoy)}</div>
   ${rev.estado === 'cambiar' ? `<div class="aviso exigente"><b>Tu plan se puede ajustar</b>Ya pasaron dos semanas.<br><button data-act="tab" data-v="progreso">Ver el ajuste</button></div>` : ''}
-  <section class="panel">
-    <div><div class="grande">${num(Math.abs(quedan))}</div><p class="mut">${quedan >= 0 ? 'calorías te quedan' : 'calorías por encima del plan'}</p></div>
-    <div class="barra ${quedan < 0 ? 'pasa' : ''}"><i style="width:${Math.min(100, (t.k / pl.objetivo) * 100)}%"></i></div>
-    <p class="chico">Llevas <b>${num(t.k)}</b> de ${num(pl.objetivo)} calorías. Proteína del menú y extras: ${num(t.p)} de ${pl.proteina} g.</p>
-    ${quedan < -100 ? '<p class="chico">Un día así no daña el plan. No te saltes comidas para compensar: sigue normal con la próxima.</p>' : ''}
-  </section>
+  ${calorias(k)}
+  ${quedan < -100 ? '<div class="aviso">Un día así no daña el plan. No te saltes comidas para compensar: sigue normal con la próxima.</div>' : ''}
   ${sinPeso ? '<section class="panel"><h2>¿Cuánto pesas hoy?</h2><p class="chico mut">Mejor en la mañana, antes de desayunar.</p><button class="fuerte" data-act="pesar">Anotar mi peso</button></section>' : ''}
-  <section class="panel"><h2>Comidas</h2><div>
+  <section class="panel"><h2>Comidas</h2><p class="mut chico">Toca el círculo si comiste el plato sugerido. Proteína: ${num(t.p)} de ${pl.proteina} g.</p><div>
     ${comidas.map((c) => itemComida(c, d.c?.[c.m])).join('')}
     ${(d.x || []).map((x, i) => `<div class="item"><span></span><div class="fila"><span class="crece">${esc(x.n)}<br><span class="mut chico">Extra, ${num(x.k)} calorías</span></span><button class="plano" data-act="quitarExtra" data-v="${i}" aria-label="Quitar ${esc(x.n)}">Quitar</button></div></div>`).join('')}
   </div><button data-act="otra" data-v="x">+ Agregar algo extra</button></section>
@@ -110,16 +131,17 @@ function verHoy() {
     <div><h2>Agua</h2><p>${d.agua || 0} de 8 vasos</p><div class="fila"><button data-act="agua" data-v="-1" aria-label="Quitar un vaso" ${d.agua ? '' : 'disabled'}>−</button><button data-act="agua" data-v="1" aria-label="Sumar un vaso">+</button></div></div>
     <div><h2>Pasos</h2><p>${d.pasos ? num(d.pasos) : 'Sin anotar'}</p><button data-act="pasos">Anotar</button></div>
   </section>
+  <section class="panel"><h2>Revisión</h2><p>${ultima ? `Última: ${corta(ultima)}.` : 'Todavía no has anotado tus medidas.'} Hazla cada dos semanas.</p><button class="${!ultima || L.diasEntre(ultima, hoy()) >= 14 ? 'fuerte' : ''}" data-act="revision">Anotar peso y medidas</button></section>
   ${copiaVieja ? '<div class="aviso"><b>Guarda una copia de tus datos</b>Si cambias de celular o borras el navegador, la copia te salva el progreso.<br><button data-act="copia">Guardar copia</button></div>' : ''}`
 }
 
 function itemComida(c, hecho) {
   const nom = MOMENTOS[c.m]
-  if (hecho) return `<div class="item hecho">${check('comer', c.m, true, `Desmarcar ${nom}`)}<div><span class="mut chico">${nom}, ${num(hecho.k)} calorías</span><br><span class="nombre">${esc(hecho.n)}</span></div></div>`
-  if (!c.plato) return `<div class="item"><span></span><div><span class="mut chico">${nom}</span><br>No hay platos con los alimentos que elegiste. <button class="plano" data-act="otra" data-v="${c.m}">Anotar lo que comí</button></div></div>`
+  const botones = `<div class="dos juntos"><button data-act="sugeridos" data-v="${ui.dia}|${c.m}">Ver platos sugeridos</button><button data-act="otra" data-v="${c.m}">Anotar lo que comí</button></div>`
+  if (hecho) return `<div class="item hecho">${check('comer', c.m, true, `Desmarcar ${nom}`)}<div><span class="mut chico">${nom}, ${num(hecho.k)} calorías</span><br><span class="nombre">${esc(hecho.n)}</span><br><button class="plano" data-act="otra" data-v="${c.m}">Editar o agregar</button></div></div>`
+  if (!c.plato) return `<div class="item"><span></span><div><span class="mut chico">${nom}</span><br>No hay platos con los alimentos que elegiste.${botones}</div></div>`
   return `<div class="item">${check('comer', c.m, false, `Marcar ${nom} como comido`)}<div><span class="mut chico">${nom}, ${num(c.k)} calorías</span><br><b class="nombre">${c.plato.n}</b>
-    <details ${abierto(`h${c.m}`)}><summary>Cantidades y preparación</summary>${ingredientes(c)}</details>
-    <div class="fila"><button class="plano" data-act="cambiarPlato" data-v="${ui.dia}|${c.m}">Cambiar plato</button><button class="plano" data-act="otra" data-v="${c.m}">Comí otra cosa</button></div></div></div>`
+    <details ${abierto(`h${c.m}`)}><summary>Cantidades y preparación</summary>${ingredientes(c)}</details>${botones}</div></div>`
 }
 
 // ---------- Comida ----------
@@ -130,14 +152,14 @@ function verComida() {
   const actual = L.lunes(hoy())
   const lista = L.compras(m, ui.semana === actual ? hoy() : '')
   const ticks = E.compras?.[ui.semana] || []
-  return `
+  return `${calorias(hoy())}
   <div class="fila">${chip('semana', actual, 'Esta semana', ui.semana === actual)}${chip('semana', L.sumar(actual, 7), 'Próxima semana', ui.semana !== actual)}</div>
   <section class="panel">
     <div class="chips">${Object.keys(m).map((k) => chip('diaMenu', k, DIAS[L.diaSemana(k)].slice(0, 3), k === ui.diaMenu)).join('')}</div>
     <h2>${mayus(larga(ui.diaMenu))}</h2>
     <p class="mut chico">${num(cs.reduce((s, c) => s + c.k, 0))} calorías y ${num(cs.reduce((s, c) => s + c.p, 0))} g de proteína, aproximado</p>
     <div>${cs.map((c) => `<div class="item" style="grid-template-columns:minmax(0,1fr)"><div><span class="mut chico">${MOMENTOS[c.m]}, ${num(c.k)} calorías</span><br><b>${c.plato ? c.plato.n : 'Sin platos con lo que elegiste'}</b>
-      ${c.plato ? `<details ${abierto(`m${c.m}`)}><summary>Cantidades y preparación</summary>${ingredientes(c)}</details><button class="plano" data-act="cambiarPlato" data-v="${ui.diaMenu}|${c.m}">Cambiar plato</button>` : ''}</div></div>`).join('')}</div>
+      ${c.plato ? `<details ${abierto(`m${c.m}`)}><summary>Cantidades y preparación</summary>${ingredientes(c)}</details><button class="plano" data-act="sugeridos" data-v="${ui.diaMenu}|${c.m}">Ver platos sugeridos</button>` : ''}</div></div>`).join('')}</div>
   </section>
   <section class="panel"><h2>Lista de compras</h2><p class="mut chico">${ui.semana === actual ? 'De hoy al domingo' : 'Toda la semana'}, solo para tus porciones.</p>
     ${Object.entries(lista).map(([g, xs]) => `<div><h3>${g}</h3>${xs.map((x) => `<label class="linea-check"><input type="checkbox" data-compra="${x.a}" ${ticks.includes(x.a) ? 'checked' : ''}><span class="crece">${x.n}: <b>${x.cuanto}</b></span></label>`).join('')}</div>`).join('')}
@@ -156,19 +178,18 @@ function verEjercicio() {
     const id = `r${i}`
     return `<section class="panel"><details ${abierto(id)}><summary>${n}${i === dow ? ' (hoy)' : ''}: ${r.nombre}, ${r.minutos} minutos</summary>
       <p><b>Calentar ${r.calentar} minutos:</b> marcha suave y círculos con brazos y cadera.</p>
-      ${r.tipo === 'cardio' ? cardio(r, i) : r.lista.map((x) => `<div class="item" style="grid-template-columns:minmax(0,1fr)"><div><span class="mut chico">${PATRONES[x.x.zona]}</span><br><b>${x.x.n}</b><br>${x.dosis}<p class="chico">${x.x.como}</p><button class="plano" data-act="cambiarEj" data-v="${i}-${x.i}">Cambiar ejercicio</button></div></div>`).join('') + '<p>Descansa de 45 a 60 segundos entre series. Si terminas muy fácil, usa más peso o hazlo más lento.</p>'}
+      ${r.tipo === 'cardio' ? cardio(r, i) : r.lista.map((x) => `<div class="item" style="grid-template-columns:minmax(0,1fr)"><div><span class="mut chico">${PATRONES[x.x.zona]}</span><br><b>${x.x.n}</b><br>${x.dosis}${musculos(x.x.id)}<p class="chico">${x.x.como}</p><button class="plano" data-act="cambiarEj" data-v="${i}-${x.i}">Cambiar ejercicio</button></div></div>`).join('') + '<p>Descansa de 45 a 60 segundos entre series. Si terminas muy fácil, usa más peso o hazlo más lento.</p>'}
       <p><b>Estirar ${r.cerrar} minutos</b> al terminar.</p></details></section>`
   }).join('')}
   <div class="aviso">Si sientes dolor en el pecho, mareo o dolor fuerte en una articulación, para y busca atención médica.</div>
   <button data-act="editar" data-v="2">Cambiar días, tiempo o equipo</button>`
 }
 const min = (n) => `${n} ${n === 1 ? 'minuto' : 'minutos'}`
-const cardio = (r, i) => `<p><b>Repite ${r.vueltas} ${r.vueltas === 1 ? 'vez' : 'veces'}:</b> ${min(r.suave)} de ${r.cardio.suave} y ${min(r.fuerte)} de ${r.cardio.fuerte}.</p><p class="chico mut">En la parte fuerte deberías poder decir frases cortas, pero no cantar.</p><button class="plano" data-act="cambiarEj" data-v="${i}-0">Cambiar actividad</button>`
+const cardio = (r, i) => `<p><b>Repite ${r.vueltas} ${r.vueltas === 1 ? 'vez' : 'veces'}:</b> ${min(r.suave)} de ${r.cardio.suave} y ${min(r.fuerte)} de ${r.cardio.fuerte}.</p>${musculos(r.cardio.id)}<p class="chico mut">En la parte fuerte deberías poder decir frases cortas, pero no cantar.</p><button class="plano" data-act="cambiarEj" data-v="${i}-0">Cambiar actividad</button>`
 
 // ---------- Progreso ----------
 function verProgreso() {
   const ks = Object.keys(E.pesos).sort()
-  const cs = Object.keys(E.cintura).sort()
   const pl = plan()
   const bajo = E.pesoInicial - peso()
   const semana = Array.from({ length: 7 }, (_, i) => L.sumar(hoy(), -i)).filter((k) => k >= E.inicio)
@@ -180,12 +201,12 @@ function verProgreso() {
       <div class="cifra"><dt>${bajo >= 0 ? 'Has bajado' : 'Has subido'}</dt><dd>${num(Math.abs(bajo), 1)} kg</dd></div>
       <div class="cifra"><dt>Meta</dt><dd>${num(E.perfil.meta, 1)} kg</dd></div>
       <div class="cifra"><dt>Llegarías hacia</dt><dd>${pl.semanas ? mayus(L.fecha(L.sumar(hoy(), pl.semanas * 7)).toLocaleDateString('es-CO', { month: 'short', year: 'numeric' })) : 'Mantener'}</dd></div>
-    </dl>${pl.semanas ? `<p>A este ritmo te faltan ${tiempo(pl.semanas)}.</p>` : ''}<div class="fila"><button class="fuerte" data-act="pesar">Anotar peso</button><button data-act="cintura">Anotar cintura</button></div></section>
+    </dl>${pl.semanas ? `<p>A este ritmo te faltan ${tiempo(pl.semanas)}.</p>` : ''}<div class="fila"><button class="fuerte" data-act="revision">Anotar revisión</button><button data-act="pesar">Solo el peso</button></div></section>
   <section class="panel"><h2>Tu peso en kilos</h2>${ks.length > 1 ? grafica(ks) : '<p class="mut">Cuando anotes tu peso dos días verás aquí la gráfica.</p>'}
     ${ks.length ? `<details ${abierto('tp')}><summary>Ver todos los pesos</summary><table><tr><th>Fecha</th><th>Peso</th><th></th></tr>${[...ks].reverse().map((k) => `<tr><td>${corta(k)}</td><td>${num(E.pesos[k], 1)} kg</td><td><button class="plano" data-act="borrarPeso" data-v="${k}">Borrar</button></td></tr>`).join('')}</table></details>` : ''}</section>
   ${revision()}
   <section class="panel"><h2>Últimos 7 días</h2><p>Comidas anotadas: <b>${anot} de ${semana.length} días</b></p><p>Rutinas cumplidas: <b>${rut} de ${tocaban}</b></p></section>
-  <section class="panel"><h2>Cintura</h2>${cs.length ? `<p>Última: <b>${num(E.cintura[cs.at(-1)], 1)} cm</b>${cs.length > 1 ? `. Cambio desde ${corta(cs[0])}: <b>${num(E.cintura[cs.at(-1)] - E.cintura[cs[0]], 1)} cm</b>` : ''}</p>` : '<p class="mut">Mídela cada dos semanas a la altura del ombligo. A veces baja aunque el peso no se mueva.</p>'}</section>`
+  ${medidas()}`
 }
 
 function revision() {
@@ -199,7 +220,7 @@ function revision() {
     minimo: () => '<p>Tus calorías ya están en el mínimo, así que no conviene comer menos. Ayuda más caminar un poco cada día, o consultar con un nutricionista.</p><button data-act="revisado">Entendido</button>',
     cambiar: () => `${r.rapido ? '<p>Es demasiado rápido para tu salud. Si no lo buscaste, consulta con tu médico.</p>' : ''}<p>Propuesta: comer <b>${Math.abs(r.cambio)} calorías ${r.cambio > 0 ? 'más' : 'menos'}</b> al día, aproximadamente.</p><div class="fila"><button class="fuerte" data-act="ajustar" data-v="${r.cambio}">Aplicar</button><button data-act="revisado">Dejar como está</button></div>`,
   }[r.estado]()
-  return `<section class="panel"><h2>Revisión cada dos semanas</h2>${datos}${t}</section>`
+  return `<section class="panel"><h2>Ajuste cada dos semanas</h2>${datos}${t}</section>`
 }
 
 let puntosGraf = []
@@ -335,7 +356,7 @@ function pintarRitmo() {
 function guardarPerfil() {
   const { peso: kg, ...p } = leido()
   if (!E) {
-    E = { perfil: p, inicio: hoy(), pesoInicial: kg, pesos: { [hoy()]: kg }, cintura: {}, dias: {}, platos: {}, cambiosEj: {}, compras: {}, ajuste: 0, revision: null, copia: null }
+    E = { perfil: p, inicio: hoy(), pesoInicial: kg, pesos: { [hoy()]: kg }, medidas: {}, dias: {}, platos: {}, cambiosEj: {}, compras: {}, ajuste: 0, revision: null, copia: null }
     navigator.storage?.persist?.().catch(() => {})
   } else {
     if (p.ritmo !== E.perfil.ritmo || p.actividad !== E.perfil.actividad || p.dias.length !== E.perfil.dias.length || p.minutos !== E.perfil.minutos) E.revision = hoy()
@@ -368,34 +389,191 @@ function pedirNumero(titulo, ayuda, valor, min, max, usar) {
   $('#valor').select()
 }
 
-function ventanaOtra(m) {
-  ventana(`<h2>${m === 'x' ? 'Agregar algo extra' : `¿Qué comiste en ${m === 'D' || m === 'A' ? 'el' : m === 'O' ? 'las' : 'la'} ${MOMENTOS[m].toLowerCase()}?`}</h2>
-    <input id="buscar" placeholder="Buscar: empanada, gaseosa…" autocomplete="off" aria-label="Buscar comida"><div class="lista" id="res" style="max-height:38dvh;overflow:auto"></div>
-    <h3>O escríbelo tú</h3><div class="dos"><label>Qué fue<input id="libre" maxlength="60"></label><label>Calorías<input id="cal" inputmode="numeric"></label></div><p class="error" role="alert"></p>
-    <div class="fila">${cerrar}<button class="fuerte crece" data-act="otraLibre" data-v="${m}">Agregar</button></div>`)
-  const llano = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  const lista = () => {
-    const q = llano($('#buscar').value.trim())
-    const xs = OTRAS.map((x, i) => ({ ...x, i })).filter((x) => llano(x.n).includes(q))
-    $('#res').innerHTML = xs.map((x) => `<button data-act="otraLista" data-v="${m}|${x.i}"><span>${x.n}</span><span>${num(x.k)} cal</span></button>`).join('') || '<p class="mut">No está en la lista. Escríbelo abajo con sus calorías.</p>'
-  }
-  $('#buscar').oninput = lista
-  lista()
+// ---------- Anotar lo que comí ----------
+const llano = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const frac = (n) => num(n, 2)
+const listaDe = (m) => {
+  const d = E.dias[ui.dia] || {}
+  if (m === 'x') return d.x || []
+  const c = d.c?.[m]
+  return c ? c.l || [{ n: c.n, k: c.k, p: c.p }] : []
 }
-function anotar(m, n, k) {
+function ponerLista(m, l) {
   const d = dia()
-  if (m === 'x') (d.x ||= []).push({ n, k })
-  else (d.c ||= {})[m] = { n, k, p: 0 }
-  dlg.close()
+  if (m === 'x') d.x = l
+  else {
+    d.c ||= {}
+    const c = L.juntar(l)
+    if (c) d.c[m] = c
+    else delete d.c[m]
+  }
   guardar()
+}
+
+// Todo lo que se puede anotar: platos de la app, alimentos sueltos y comidas de la calle.
+function catalogo(m) {
+  const meta = m === 'x' ? 0 : menu(L.lunes(ui.dia))[ui.dia].find((c) => c.m === m)?.meta
+  const platos = m === 'x' ? [] : L.platosPara(m, []).map((x) => ({ n: x.n, ...L.porciones(x, meta), med: 'porción de tu plan', meds: 'porciones de tu plan' }))
+  const sueltos = Object.values(ALIMENTOS).map((a) => ({ n: a.n, k: a.k, p: a.p, g: a.medG, med: a.med, meds: a.meds }))
+  return [...sueltos, ...OTRAS.map((x) => ({ ...x, med: 'porción', meds: 'porciones' })), ...platos].map((x, i) => ({ ...x, i }))
+}
+
+function ventanaOtra(m) {
+  ui.comer = { m, cat: catalogo(m), sel: null, q: '' }
+  pintarComer()
+}
+function pintarComer() {
+  const { m, sel } = ui.comer
+  const l = listaDe(m)
+  ventana(`<div class="fila"><h2 class="crece">${m === 'x' ? 'Algo extra' : `${MOMENTOS[m]}: lo que comí`}</h2>${sel ? '' : `<button class="${l.length ? 'fuerte' : ''}" data-act="cerrar">${l.length ? 'Listo' : 'Cerrar'}</button>`}</div><div id="cuenta"></div>
+    ${sel ? `<h3>${sel.x.n}</h3>
+      <label>¿Cuánto comiste?</label><div class="cantidad"><button data-act="cantMas" data-v="-1" aria-label="Menos">−</button><input id="cant" inputmode="decimal" autocomplete="off" aria-label="Cantidad" value="${esc(sel.cant)}"><button data-act="cantMas" data-v="1" aria-label="Más">+</button></div>
+      <label>Medida<select id="unidad"><option value="u" ${sel.un === 'u' ? 'selected' : ''}>${mayus(sel.x.med)}${sel.x.g ? ` (${num(sel.x.g)} g)` : ''}</option>${sel.x.g ? `<option value="g" ${sel.un === 'g' ? 'selected' : ''}>Gramos</option>` : ''}</select></label>
+      <p id="suma"></p><p class="error" role="alert"></p><div class="fila"><button data-act="elegirComida" data-v="">Volver</button><button class="fuerte crece" data-act="agregarComida">Agregar</button></div>`
+    : `${l.length ? `<div class="lista">${l.map((x, i) => `<div class="fila"><span class="crece">${esc(x.n)}<br><span class="mut chico">${num(x.k)} calorías</span></span><button class="plano" data-act="quitarComida" data-v="${i}" aria-label="Quitar ${esc(x.n)}">Quitar</button></div>`).join('')}</div>` : ''}
+      <label>${l.length ? '¿Qué más comiste?' : '¿Qué comiste?'}<input id="buscar" placeholder="Busca: arroz, huevo, empanada…" autocomplete="off" value="${esc(ui.comer.q)}"></label>
+      <div class="lista" id="res" style="max-height:30dvh;overflow:auto"></div>
+      <details><summary>No está en la lista</summary><div class="dos"><label>Qué fue<input id="libre" maxlength="60" autocomplete="off"></label><label>Calorías<input id="cal" inputmode="numeric" autocomplete="off"></label></div><p class="error" role="alert"></p><button data-act="otraLibre">Agregar</button></details>`}`)
+  sel ? pintarCuenta() : listaComida()
+}
+function listaComida() {
+  ui.comer.q = $('#buscar').value
+  const q = llano(ui.comer.q.trim())
+  const xs = ui.comer.cat.filter((x) => llano(x.n).includes(q))
+  $('#res').innerHTML = xs.map((x) => `<button data-act="elegirComida" data-v="${x.i}"><span>${x.n}</span><span>${num(x.g ? (x.k * x.g) / 100 : x.k)} cal</span></button>`).join('') || '<p class="mut">No la encontré. Abre "No está en la lista" y escríbela con sus calorías.</p>'
+  $('#cuenta').innerHTML = calorias(ui.dia, { mini: true })
+}
+// Lee la cantidad escrita; null si no sirve.
+function cuenta() {
+  const { x, cant, un } = ui.comer.sel
+  const n = L.leerNumero(cant)
+  return n > 0 && n <= (un === 'g' ? 3000 : 30) ? { n, ...L.porCantidad(x, n, un) } : null
+}
+function pintarCuenta() {
+  const c = cuenta()
+  $('#suma').innerHTML = c ? `Suma <b>${num(c.k)} calorías</b>.` : ''
+  $('#cuenta').innerHTML = calorias(ui.dia, { mini: true, mas: c?.k || 0 })
+}
+function cambiarUnidad(un) {
+  const s = ui.comer.sel
+  const n = L.leerNumero(s.cant)
+  if (n > 0) s.cant = frac(un === 'g' ? Math.round(n * s.x.g) : Math.round((n / s.x.g) * 100) / 100).replace(/\./g, '')
+  s.un = un
+  $('#cant').value = s.cant
+  pintarCuenta()
+}
+const COMER = {
+  elegirComida(v) {
+    ui.comer.sel = v === '' ? null : { x: ui.comer.cat[v], cant: '1', un: 'u' }
+    pintarComer()
+  },
+  cantMas(v) {
+    const s = ui.comer.sel
+    const paso = s.un === 'g' ? 10 : 0.5
+    s.cant = frac(Math.max(paso, (L.leerNumero(s.cant) || 0) + paso * Number(v))).replace(/\./g, '')
+    $('#cant').value = s.cant
+    pintarCuenta()
+  },
+  agregarComida() {
+    const { m, sel } = ui.comer
+    const c = cuenta()
+    if (!c) return ($('.error', dlg).textContent = 'Escribe una cantidad válida, por ejemplo 1 o 1,5.')
+    const cant = sel.un === 'g' ? `${num(c.n)} g` : `${frac(c.n)} ${c.n > 1 ? sel.x.meds : sel.x.med}`
+    sumarComida(m, { n: `${sel.x.n} (${cant})`, k: c.k, p: c.p })
+  },
+  quitarComida(v) {
+    const { m } = ui.comer
+    ponerLista(m, listaDe(m).filter((_, i) => i !== Number(v)))
+    pintar()
+    pintarComer()
+  },
+  otraLibre() {
+    const n = $('#libre').value.trim()
+    const k = L.leerNumero($('#cal').value)
+    if (!n || !(k >= 0 && k <= 5000)) return ($('.error', dlg).textContent = 'Escribe qué fue y sus calorías (un número de 0 a 5000).')
+    sumarComida(ui.comer.m, { n, k: Math.round(k), p: 0 })
+  },
+}
+function sumarComida(m, x) {
+  ponerLista(m, [...listaDe(m), x])
+  Object.assign(ui.comer, { sel: null, q: '' })
   pintar()
+  pintarComer()
 }
 
 function ventanaPlato(v) {
   const [k, m] = v.split('|')
   const c = menu(L.lunes(k))[k].find((x) => x.m === m)
-  const ops = L.platosPara(m, E.perfil.noComo).filter((x) => x.id !== c.plato?.id).map((x) => ({ x, s: L.porciones(x, c.meta) }))
-  ventana(`<h2>Cambiar ${MOMENTOS[m].toLowerCase()}</h2><p class="mut chico">Las porciones se ajustan a tu plan.</p><div class="lista">${ops.map(({ x, s }) => `<button data-act="ponerPlato" data-v="${v}|${x.id}"><span>${x.n}</span><span>${num(s.k)} cal</span></button>`).join('') || '<p>No hay más platos con los alimentos que elegiste.</p>'}</div>${cerrar}`)
+  const ops = L.platosPara(m, E.perfil.noComo).map((x) => ({ plato: x, ...L.porciones(x, c.meta) })).sort((a, b) => (b.plato.id === c.plato?.id) - (a.plato.id === c.plato?.id))
+  ventana(`<div class="fila"><h2 class="crece">Platos para ${m === 'D' || m === 'A' ? 'el' : m === 'O' ? 'las' : 'la'} ${MOMENTOS[m].toLowerCase()}</h2>${cerrar}</div><p class="mut chico">Las cantidades ya están calculadas para tu plan.</p>
+    <div>${ops.map((o) => {
+      const esta = o.plato.id === c.plato?.id
+      return `<div class="item" style="grid-template-columns:minmax(0,1fr)"><div><b>${o.plato.n}</b><br><span class="mut chico">${num(o.k)} calorías, ${num(o.p)} g de proteína</span><details><summary>Cantidades y preparación</summary>${ingredientes(o)}</details>${esta ? '<span class="chico">✓ Es el de tu menú</span>' : `<button data-act="ponerPlato" data-v="${v}|${o.plato.id}">Elegir este</button>`}</div></div>`
+    }).join('') || '<p>No hay platos con los alimentos que elegiste. Cámbialos en Ajustes.</p>'}</div>`)
+}
+
+// ---------- Revisión con maniquí ----------
+// x1, y1, x2, y2 de la cinta sobre la figura de frente. La derecha de la persona queda a la izquierda del dibujo.
+const CINTAS = {
+  mujer: { cintura: [240, 556, 402, 556], brazoD: [146, 414, 212, 440], brazoI: [430, 440, 496, 414], piernaD: [198, 800, 312, 806], piernaI: [330, 806, 444, 800] },
+  hombre: { cintura: [262, 568, 466, 568], brazoD: [172, 420, 246, 446], brazoI: [482, 446, 556, 420], piernaD: [242, 770, 352, 780], piernaI: [376, 780, 486, 770] },
+}
+const COMO_BRAZO = 'Brazo suelto al lado del cuerpo. Mide en la mitad entre el hombro y el codo, sin apretar el músculo.'
+const COMO_PIERNA = 'De pie, con el peso en las dos piernas. Mide en la mitad entre la ingle y la rodilla.'
+const PARTES = {
+  peso: ['Peso (kg)', 35, 300, 'En la mañana, después de ir al baño y antes de desayunar. Con poca ropa y siempre en la misma balanza.'],
+  cintura: ['Cintura (cm)', 40, 250, 'De pie, a la altura del ombligo. Suelta el aire, no metas la barriga y deja la cinta recta y pegada a la piel, sin apretar.'],
+  brazoD: ['Brazo derecho (cm)', 10, 80, COMO_BRAZO],
+  brazoI: ['Brazo izquierdo (cm)', 10, 80, COMO_BRAZO],
+  piernaD: ['Pierna derecha (cm)', 20, 130, COMO_PIERNA],
+  piernaI: ['Pierna izquierda (cm)', 20, 130, COMO_PIERNA],
+}
+const MEDIDAS = Object.keys(PARTES).slice(1)
+function ventanaRevision() {
+  const hoyM = E.medidas[hoy()] || {}
+  const valor = (k) => (k === 'peso' ? E.pesos[hoy()] : hoyM[k])
+  const antes = (k) => (k === 'peso' ? peso() : L.cambioMedida(E.medidas, k)?.ultima)
+  ventana(`<h2>Revisión del ${corta(hoy())}</h2><p class="mut chico">Toca una casilla y el maniquí te muestra dónde medir. Puedes llenar solo las que quieras.</p>
+    <div class="maniqui">${figura('frente', MEDIDAS.map((k) => { const [a, b, c, d] = CINTAS[E.perfil.sexo][k]; return `<line class="cinta" id="cinta-${k}" x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>` }).join(''))}<div aria-live="polite"><h3 id="parte"></h3><p class="chico" id="comoMedir"></p></div></div>
+    <div class="dos">${Object.entries(PARTES).map(([k, [t]]) => `<label>${t}<input data-medida="${k}" inputmode="decimal" autocomplete="off" value="${valor(k) ? String(valor(k)).replace('.', ',') : ''}">${antes(k) ? `<small>Antes: ${num(antes(k), 1)}</small>` : ''}</label>`).join('')}</div>
+    <p class="error" role="alert"></p><div class="fila"><button data-act="cerrar">Cancelar</button><button class="fuerte crece" data-act="guardarRevision">Guardar revisión</button></div>`)
+  dlg.scrollTop = 0
+  mostrarParte('cintura')
+}
+function mostrarParte(k) {
+  document.querySelectorAll('.cinta').forEach((x) => x.classList.toggle('on', x.id === `cinta-${k}`))
+  $('#parte').textContent = PARTES[k][0].replace(/ \(.*/, '')
+  $('#comoMedir').textContent = PARTES[k][3]
+}
+document.addEventListener('focusin', (ev) => ev.target.dataset?.medida && mostrarParte(ev.target.dataset.medida))
+function guardarRevision() {
+  const nuevo = {}
+  for (const i of document.querySelectorAll('[data-medida]')) {
+    if (!i.value.trim()) continue
+    const [t, lo, hi] = PARTES[i.dataset.medida]
+    const n = L.leerNumero(i.value)
+    if (!(n >= lo && n <= hi)) {
+      i.focus()
+      return ($('.error', dlg).textContent = `${t}: escribe un número entre ${lo} y ${hi}.`)
+    }
+    nuevo[i.dataset.medida] = n
+  }
+  if (!Object.keys(nuevo).length) return ($('.error', dlg).textContent = 'Llena al menos una casilla.')
+  const { peso: kg, ...m } = nuevo
+  if (kg) E.pesos[hoy()] = kg
+  if (Object.keys(m).length) E.medidas[hoy()] = m
+  dlg.close()
+  if (guardar()) avisar('Revisión guardada. Mira los cambios en Progreso.')
+  pintar()
+}
+function medidas() {
+  const nom = (k) => PARTES[k][0].replace(' (cm)', '')
+  const filas = MEDIDAS.map((k) => [k, L.cambioMedida(E.medidas, k)]).filter(([, x]) => x)
+  const signo = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n), 1)
+  return `<section class="panel"><h2>Tus medidas en centímetros</h2>${filas.length
+    ? `<table><tr><th>Parte</th><th>Última</th><th>Cambio</th></tr>${filas.map(([k, x]) => `<tr><td>${nom(k)}</td><td>${num(x.ultima, 1)}</td><td>${x.cambio === null ? 'Primera' : `<b>${signo(x.cambio)}</b> desde ${corta(x.desde)}`}</td></tr>`).join('')}</table>
+      <details ${abierto('tm')}><summary>Ver todas las revisiones</summary>${Object.keys(E.medidas).sort().reverse().map((k) => `<div class="fila"><p class="crece"><b>${corta(k)}</b><br><span class="chico">${MEDIDAS.filter((p) => E.medidas[k][p]).map((p) => `${nom(p)}: ${num(E.medidas[k][p], 1)}`).join(', ')}</span></p><button class="plano" data-act="borrarMedida" data-v="${k}">Borrar</button></div>`).join('')}</details>`
+    : '<p class="mut">Mídete cada dos semanas. A veces las medidas bajan aunque el peso no se mueva.</p>'}</section>`
 }
 
 // ---------- Copia y compartir ----------
@@ -447,7 +625,10 @@ function restaurar() {
   i.click()
 }
 function completar(e) {
-  return { cintura: {}, platos: {}, cambiosEj: {}, compras: {}, ajuste: 0, revision: null, copia: null, pesoInicial: Object.values(e.pesos)[0] || e.perfil.meta, ...e }
+  // Antes solo se guardaba la cintura.
+  const { cintura = {}, ...resto } = e
+  const medidas = Object.fromEntries(Object.entries(cintura).map(([k, v]) => [k, { cintura: v }]))
+  return { platos: {}, cambiosEj: {}, compras: {}, ajuste: 0, revision: null, copia: null, pesoInicial: Object.values(e.pesos)[0] || e.perfil.meta, medidas, ...resto }
 }
 
 // ---------- Acciones ----------
@@ -493,6 +674,9 @@ const ACC = {
     dlg.close()
   },
   cambiarEj: (v) => void (E.cambiosEj[v] = (E.cambiosEj[v] || 0) + 1),
+  borrarMedida(v) {
+    if (confirm(`¿Borrar las medidas del ${corta(v)}?`)) delete E.medidas[v]
+  },
   borrarPeso(v) {
     if (confirm(`¿Borrar el peso del ${corta(v)}?`)) delete E.pesos[v]
   },
@@ -542,24 +726,16 @@ const ACC = {
 // Acciones que abren algo y no cambian datos por sí mismas.
 const ABRIR = {
   cerrar: () => dlg.close(),
-  cambiarPlato: ventanaPlato,
+  sugeridos: ventanaPlato,
   otra: ventanaOtra,
-  otraLista(v) {
-    const [m, i] = v.split('|')
-    anotar(m, OTRAS[i].n, OTRAS[i].k)
-  },
-  otraLibre(m) {
-    const n = $('#libre').value.trim()
-    const k = L.leerNumero($('#cal').value)
-    if (!n || !(k >= 0 && k <= 5000)) return ($('.error', dlg).textContent = 'Escribe qué fue y sus calorías (un número de 0 a 5000).')
-    anotar(m, n, Math.round(k))
-  },
+  ...COMER,
   pesar: () => pedirNumero('Tu peso de hoy (kg)', 'Mejor en la mañana, antes de desayunar. Que suba o baje un poco de un día a otro es normal.', E.pesos[hoy()] ? String(E.pesos[hoy()]).replace('.', ',') : '', 35, 300, (n) => {
     const antes = peso()
     E.pesos[hoy()] = n
     if (Math.abs(n - antes) > 5) avisar('Es muy distinto al anterior. Si fue un error, bórralo en Progreso.')
   }),
-  cintura: () => pedirNumero('Tu cintura (cm)', 'Mide a la altura del ombligo, sin apretar.', '', 40, 250, (n) => (E.cintura[hoy()] = n)),
+  revision: ventanaRevision,
+  guardarRevision,
   pasos: () => pedirNumero('Pasos del día', 'Míralos en la app de salud de tu celular.', dia().pasos || '', 0, 100000, (n) => (dia().pasos = Math.round(n))),
   copia: guardarCopia,
   restaurar,
@@ -590,10 +766,18 @@ document.addEventListener('click', (ev) => {
 })
 document.addEventListener('input', (ev) => {
   const t = ev.target
+  if (dlg.contains(t)) dlg.querySelectorAll('.error').forEach((x) => (x.textContent = ''))
   if (t.dataset.campo) {
     ui.form[t.dataset.campo] = t.value
     $('#error').textContent = ''
     pintarRitmo()
+  } else if (t.id === 'cant') {
+    ui.comer.sel.cant = t.value
+    pintarCuenta()
+  } else if (t.id === 'unidad') {
+    cambiarUnidad(t.value)
+  } else if (t.id === 'buscar') {
+    listaComida()
   } else if (t.dataset.salud) {
     ui.form.salud = t.checked ? [...ui.form.salud, t.dataset.salud] : ui.form.salud.filter((x) => x !== t.dataset.salud)
   } else if (t.dataset.compra) {
@@ -651,6 +835,7 @@ if (danado) {
   } catch {}
   avisar('No se pudieron leer los datos guardados. Restaura tu última copia.')
 }
+iniciarApariencia()
 if (E) E = completar(E)
 else empezar()
 pintar()

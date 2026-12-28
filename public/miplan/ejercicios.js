@@ -84,3 +84,31 @@ export const CARDIO = [
   ['baile', 'Baile en casa', '', '', 'pasos suaves', 'una canción movida'],
   ['marcha', 'Marcha en el puesto', '', '', 'marcha suave', 'rodillas arriba y brazos fuertes'],
 ].map(([id, n, equipo, evita, suave, fuerte]) => ({ id, n, equipo, evita: evita ? evita.split(',') : [], suave, fuerte }))
+
+// Nombres de las zonas dibujadas en cuerpo.js.
+export const MUSCULOS = {
+  chest: 'pecho', deltoids: 'hombros', biceps: 'bíceps', triceps: 'tríceps', forearm: 'antebrazos', trapezius: 'trapecio',
+  'upper-back': 'espalda', 'lower-back': 'espalda baja', abs: 'abdomen', obliques: 'costados del abdomen', gluteal: 'glúteos',
+  quadriceps: 'muslos (adelante)', hamstring: 'muslos (atrás)', adductors: 'parte interna del muslo', calves: 'pantorrillas',
+}
+
+// Qué trabaja cada ejercicio: 'músculos principales | músculos que ayudan'.
+const pierna = 'quadriceps gluteal | hamstring adductors calves'
+const pecho = 'chest triceps | deltoids abs'
+const remo = 'upper-back trapezius | biceps deltoids'
+export const TRABAJA = {
+  sentsilla: pierna, sentadilla: pierna, zancada: pierna, copa: 'quadriceps gluteal | hamstring adductors abs', subidas: pierna,
+  prensa: 'quadriceps gluteal | hamstring adductors', bulgara: pierna, piernarecta: 'quadriceps | abs', talones: 'calves |', bandalateral: 'gluteal | quadriceps',
+  puente: 'gluteal | hamstring lower-back', puente1: 'gluteal hamstring | lower-back abs', almeja: 'gluteal |', almejabanda: 'gluteal |',
+  rumano: 'hamstring gluteal | lower-back upper-back forearm', patada: 'gluteal | hamstring lower-back', femoral: 'hamstring | calves',
+  pared: pecho, flexrodillas: pecho, flexsilla: pecho, flexion: pecho, presspiso: 'chest triceps | deltoids', presshombro: 'deltoids | triceps trapezius abs',
+  curl: 'biceps | forearm', pressbanda: pecho, pressmaquina: 'chest triceps | deltoids',
+  omoplatos: 'trapezius upper-back | deltoids', apreton: 'upper-back trapezius | deltoids', nadador: 'lower-back upper-back | gluteal deltoids',
+  remomanc: remo, remobanda: remo, jalon: 'upper-back | biceps trapezius forearm', colgarse: 'forearm upper-back | deltoids abs', negativas: 'upper-back biceps | forearm trapezius',
+  planchapared: 'abs | obliques deltoids', bicho: 'abs | obliques', perro: 'lower-back abs | gluteal deltoids', plancha: 'abs obliques | deltoids lower-back',
+  planchalado: 'obliques | abs deltoids gluteal', taloneo: 'abs | obliques',
+  caminar: 'quadriceps calves | hamstring gluteal', bici: 'quadriceps | gluteal hamstring calves', maquina: 'quadriceps gluteal | hamstring calves',
+  nadar: 'upper-back deltoids | chest triceps abs quadriceps', agua: 'quadriceps gluteal | calves hamstring abs', escaleras: 'quadriceps gluteal | calves hamstring',
+  lazo: 'calves | quadriceps deltoids forearm', baile: 'quadriceps calves | gluteal abs', marcha: 'quadriceps | calves abs gluteal',
+}
+export const musculosDe = (id) => TRABAJA[id].split('|').map((t) => t.trim().split(' ').filter(Boolean))

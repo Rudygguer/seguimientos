@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ALIMENTOS, PLATOS, REPARTO } from '../../public/miplan/comidas.js'
-import { CARDIO, CUIDADOS, EJERCICIOS, EQUIPO, PATRONES } from '../../public/miplan/ejercicios.js'
+import { contraste, dificiles, TEMAS, variables } from '../../public/miplan/apariencia.js'
+import { CUERPO } from '../../public/miplan/cuerpo.js'
+import { CARDIO, CUIDADOS, EJERCICIOS, EQUIPO, MUSCULOS, musculosDe, PATRONES } from '../../public/miplan/ejercicios.js'
 import * as L from '../../public/miplan/logica.js'
 
 const anio = new Date().getFullYear()
@@ -155,6 +157,53 @@ describe('ejercicio', () => {
     expect(L.rutina(p(), { nivel: 1, vuelta: 0, fase: 0 }, 1)).toBe(null)
     const dias = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [L.sumar(LUN, i), { fin: true }]))
     expect(L.etapa(estado({ dias }))).toMatchObject({ n: 4, vuelta: 1, fase: 0, nivel: 2 })
+  })
+})
+
+describe('músculos', () => {
+  it('cada ejercicio tiene músculos dibujados en las dos figuras', () => {
+    for (const x of [...EJERCICIOS, ...CARDIO]) {
+      const [fuertes, ayudan] = musculosDe(x.id)
+      expect(fuertes.length, x.id).toBeGreaterThan(0)
+      for (const z of [...fuertes, ...ayudan]) {
+        expect(MUSCULOS[z], `${x.id}: ${z}`).toBeTruthy()
+        for (const s of ['mujer', 'hombre']) expect(CUERPO[s].frente.zonas[z] || CUERPO[s].espalda.zonas[z], `${s} ${z}`).toBeTruthy()
+      }
+    }
+  })
+})
+
+describe('anotar comida y medidas', () => {
+  it('calcula por medida casera, por gramos y por porción', () => {
+    const arroz = { k: 130, p: 2.5, g: 120 }
+    expect(L.porCantidad(arroz, 1.5, 'u')).toEqual({ k: 234, p: 5 })
+    expect(L.porCantidad(arroz, 100, 'g')).toEqual({ k: 130, p: 3 })
+    expect(L.porCantidad({ k: 250 }, 2, 'u')).toEqual({ k: 500, p: 0 })
+  })
+  it('junta varias cosas en una comida', () => {
+    const l = [{ n: 'Arroz', k: 100, p: 2 }, { n: 'Pollo', k: 165, p: 31 }]
+    expect(L.juntar(l)).toEqual({ n: 'Arroz, Pollo', k: 265, p: 33, l })
+    expect(L.juntar([])).toBe(null)
+  })
+  it('compara la última medida con la primera', () => {
+    const m = { '2026-12-01': { cintura: 95 }, '2026-12-15': { brazoD: 30, cintura: 93 } }
+    expect(L.cambioMedida(m, 'cintura')).toEqual({ ultima: 93, desde: '2026-12-01', cambio: -2 })
+    expect(L.cambioMedida(m, 'brazoD').cambio).toBe(null)
+    expect(L.cambioMedida(m, 'piernaD')).toBe(null)
+  })
+})
+
+describe('colores', () => {
+  it('todos los temas se leen bien', () => {
+    for (const [n, t] of Object.entries(TEMAS)) {
+      expect(dificiles(t), n).toEqual([])
+      const v = variables(t)
+      expect(contraste(v.verde, v['verde-t']), n).toBeGreaterThanOrEqual(4.5)
+      expect(contraste(v.enlace, t.panel), n).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+  it('un color de botón que no se lee como texto no se usa en los enlaces', () => {
+    expect(variables({ ...TEMAS.Menta, verde: '#ffee88' })).toMatchObject({ enlace: TEMAS.Menta.txt, 'verde-t': '#0d1524' })
   })
 })
 

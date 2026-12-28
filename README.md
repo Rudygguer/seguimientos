@@ -73,9 +73,11 @@ Página aparte en `public/trabajo/` (sin dependencias) para llevar las horas del
 Página aparte en `public/miplan/` (sin dependencias) con menú y rutina a la medida para bajar de peso, pensada para el celular. Cada persona la usa en su propio celular.
 
 - **Meta y ritmo:** la persona elige cuánto quiere bajar por semana y la app dice si es saludable, exigente, riesgoso o imposible. El plan nunca pasa de 1 kg ni del 1 % del peso por semana, ni baja de 1200 calorías (mujer) o 1500 (hombre). En embarazo, lactancia, antecedente de trastorno alimentario o bajo peso solo propone mantener.
-- **Menú:** platos colombianos con porciones calculadas, cambio de plato, "comí otra cosa" y lista de compras. Dos celulares con los mismos gustos reciben los mismos platos con porciones distintas.
-- **Rutina:** según días, tiempo, equipo, nivel y partes que cuidar. Sube con las semanas cumplidas.
-- **Revisión cada dos semanas:** compara el peso real con el esperado y propone un ajuste de calorías.
+- **Menú:** platos colombianos con porciones calculadas, platos sugeridos, registro de lo que se comió con su cantidad (medida casera o gramos) y lista de compras. Las calorías del día quedan siempre a la vista. Dos celulares con los mismos gustos reciben los mismos platos con porciones distintas.
+- **Rutina:** según días, tiempo, equipo, nivel y partes que cuidar. Sube con las semanas cumplidas. Cada ejercicio muestra en una figura los músculos que trabaja.
+- **Revisión:** peso, cintura, brazos y piernas, con un maniquí que enseña dónde medir.
+- **Colores y fondo:** temas, colores a gusto e imagen de fondo (no van en la copia de seguridad).
+- **Ajuste cada dos semanas:** compara el peso real con el esperado y propone un ajuste de calorías.
 - Los datos se guardan solo en ese navegador (`localStorage`), con copia de seguridad en un archivo.
 
-`comidas.js` y `ejercicios.js` son las listas (para agregar platos o ejercicios), `logica.js` los cálculos (pruebas en `src/__tests__/miplan.test.js`) y `app.js` las pantallas. Se abre en `miplan/` (en desarrollo: `/miplan/index.html`).
+`comidas.js` y `ejercicios.js` son las listas (para agregar platos o ejercicios), `cuerpo.js` las figuras (de react-native-body-highlighter, licencia MIT), `apariencia.js` los colores, `logica.js` los cálculos (pruebas en `src/__tests__/miplan.test.js`) y `app.js` las pantallas. Se abre en `miplan/` (en desarrollo: `/miplan/index.html`).
