@@ -1,23 +1,18 @@
 // Cómo se ve la rutina del día. Recibe los pasos y los botones ya armados por app.js.
-// Opción 1, Paso a paso: un ejercicio a la vez.
-export function pantalla({ pasos, hecho, puede, aviso, titulo, semana, total, hechos, musculos, videosDe, botonesSerie, descanso, ui }) {
-  const pendiente = pasos.findIndex((p) => !hecho(p))
-  const i = ui.pasoEj ?? pendiente
-  const tramos = `<div class="tramos" aria-hidden="true">${pasos.map((p) => `<i class="${p.i === i ? 'va' : hecho(p) ? 'ya' : ''}"></i>`).join('')}</div>`
-  if (i < 0 || i >= total) {
-    return `${ESTILO}${tramos}<section class="panel centro"><p style="font-size:3.5rem;line-height:1.2" aria-hidden="true">🎉</p><h2 class="nombreP">¡Rutina cumplida!</h2><p>Hiciste los ${total} pasos. Descansa y toma agua.</p><button data-act="irPaso" data-v="0">Volver a verla</button></section>${semana}`
-  }
-  const p = pasos[i]
-  return `${ESTILO}
-  <div class="fila"><b class="crece">Paso ${i + 1} de ${total}</b><span class="mut chico">${titulo}</span></div>${tramos}${aviso}
-  <section class="panel centro">${p.x ? musculos(p) : `<p style="font-size:4rem;line-height:1.3" aria-hidden="true">${p.icono}</p>`}<h2 class="nombreP">${p.n}</h2><p class="cuantoP">${p.corta}</p>${botonesSerie(p)}${descanso}<p class="chico">${p.como}</p>
-    ${p.x ? `<div class="dos juntos"><a class="enlace" href="${videosDe(p.x)}" target="_blank" rel="noopener">▶ Ver videos</a><button data-act="cambiarEj" data-v="${p.cambio}">Cambiar ejercicio</button></div>` : ''}</section>
-  <div class="mandos"><button data-act="irPaso" data-v="${i - 1}" ${i ? '' : 'disabled'} aria-label="Paso anterior">‹</button>${!puede || hecho(p) ? `<button class="fuerte" data-act="irPaso" data-v="${i + 1 < total ? i + 1 : pendiente < 0 && puede ? total : ''}" ${i + 1 >= total && !puede ? 'disabled' : ''}>Siguiente ›</button>` : `<button class="fuerte" data-act="marcarEj" data-v="${i}">✓ Terminé, siguiente</button>`}<button data-act="irPaso" data-v="${i + 1}" ${i + 1 < total ? '' : 'disabled'} aria-label="Saltar este paso">›</button></div>
-  <p class="mut chico" style="text-align:center">Llevas ${hechos} de ${total} pasos</p>
-  ${semana}`
+// Opción 5, Camino: como un juego, de parada en parada hasta la meta.
+const LUGAR = [0, 28, 44, 28] // qué tan a la derecha queda cada parada, en píxeles
+export function pantalla({ pasos, hecho, lleva, dibujo, aviso, titulo, semana, total, hechos }) {
+  const sigue = pasos.find((p) => !hecho(p))
+  return `${ESTILO}${semana}${aviso}
+  <section class="panel"><div class="fila"><h2 class="crece">${titulo}</h2><b>${hechos} de ${total}</b></div>
+    <ol class="camino">${pasos.map((p) => `<li class="${hecho(p) ? 'ya' : p === sigue ? 'sigue' : ''}" style="--x:${LUGAR[p.i % LUGAR.length]}px"><button data-act="abrirEj" data-v="${p.i}"><span class="parada">${hecho(p) ? '<span aria-label="Hecho">✓</span>' : dibujo(p)}</span><span>${p === sigue ? `<span class="globo">${hechos || lleva(p) ? 'Sigue aquí' : 'Empieza aquí'}</span><br>` : ''}<b>${p.n}</b><br><span class="mut chico">${p.dosis}${!hecho(p) && lleva(p) ? `, llevas ${lleva(p)}` : ''}</span></span></button></li>`).join('')}
+      <li class="${sigue ? '' : 'ya'} final" style="--x:${LUGAR[total % LUGAR.length]}px"><div><span class="parada" aria-hidden="true">${sigue ? '🏁' : '🏆'}</span><b>${sigue ? 'Meta de hoy' : '¡Llegaste! Rutina cumplida'}</b></div></li></ol></section>`
 }
 const ESTILO = `<style>
-  .tramos { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:5px; } .tramos i { height:8px; border-radius:4px; background:var(--linea); } .tramos .ya { background:var(--verde); } .tramos .va { background:var(--mango); }
-  .centro { text-align:center; } .centro .cuerpos { margin:0; } .centro .cuerpos svg { height:min(19dvh,190px); } .centro .leyenda { justify-content:center; } .nombreP { font-size:1.5rem; } .cuantoP { font-size:2rem; line-height:1.15; font-weight:750; }
-  .mandos { position:sticky; bottom:calc(68px + env(safe-area-inset-bottom)); z-index:1; display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:6px; background:var(--fondo); border-radius:18px; padding:8px 0; } .mandos button { min-height:56px; font-size:1.05rem; padding:8px 6px; }
+  .camino { list-style:none; margin:0; padding:0; display:grid; gap:14px; position:relative; }
+  .camino li { position:relative; padding-left:var(--x); } .camino li:not(.final)::after { content:""; position:absolute; left:52px; top:64px; height:calc(100% - 42px); border-left:6px dotted var(--linea); } .camino li.ya:not(.final)::after { border-left:6px solid var(--verde); }
+  .camino button, .camino li > div { position:relative; z-index:1; display:flex; align-items:center; justify-content:flex-start; gap:14px; width:100%; border:0; background:none; padding:0; text-align:left; line-height:1.35; }
+  .parada { flex:none; width:68px; height:68px; border-radius:50%; display:grid; place-items:center; overflow:hidden; background:var(--panel); border:3px solid var(--linea); font-size:1.7rem; font-weight:800; } .parada svg { width:50px; height:50px; } .parada .icono { font-size:1.8rem; }
+  .ya .parada { background:var(--verde); border-color:var(--verde); color:var(--verde-t); } .sigue .parada { border:5px solid var(--mango); }
+  .globo { display:inline-block; background:var(--mango); color:#12211c; font-weight:700; font-size:.85rem; border-radius:10px; padding:1px 10px; margin-bottom:2px; }
 </style>`
