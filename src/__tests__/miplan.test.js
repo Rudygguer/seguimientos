@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { ALIMENTOS, PLATOS, REPARTO } from '../../public/miplan/comidas.js'
+import { ALIMENTOS, OTRAS, PLATOS, REPARTO } from '../../public/miplan/comidas.js'
 import { contraste, dificiles, TEMAS, variables } from '../../public/miplan/apariencia.js'
 import { CUERPO } from '../../public/miplan/cuerpo.js'
-import { CARDIO, CUIDADOS, EJERCICIOS, EQUIPO, MUSCULOS, musculosDe, PATRONES } from '../../public/miplan/ejercicios.js'
+import { CARDIO, CUIDADOS, EJERCICIOS, EQUIPO, MUSCULOS, musculosDe, PATRONES, videosDe } from '../../public/miplan/ejercicios.js'
 import * as L from '../../public/miplan/logica.js'
+import { empacar, leer, matriz, Reunir } from '../../public/miplan/qr.js'
 
 const anio = new Date().getFullYear()
 const p = (x = {}) => ({
@@ -173,16 +174,56 @@ describe('músculos', () => {
   })
 })
 
+describe('buscar comida', () => {
+  const lista = [...Object.values(ALIMENTOS), ...OTRAS]
+  const primero = (q) => L.buscar(lista, q)[0]?.n
+  it('entiende plurales, tildes, cantidades y errores comunes', () => {
+    for (const q of ['huevos fritos', 'Huevo frito', '2 huevos fritos', 'guevos fritos']) expect(primero(q), q).toBe('Huevo frito (1 unidad)')
+    expect(primero('arros')).toBe('Arroz')
+    expect(primero('frijoles')).toBe('Fríjoles')
+    expect(primero('panes')).toMatch(/^Pan/)
+    expect(primero('buñuelos')).toBe('Buñuelo mediano')
+    expect(primero('palomitas')).toMatch(/^Crispetas/)
+    expect(primero('café con leche')).toMatch(/^Café con leche/)
+    expect(primero('coca cola')).toMatch(/^Coca-Cola/)
+    expect(L.buscar(lista, 'xyzw')).toEqual([])
+  })
+  it('si no hay nada exacto, muestra lo parecido', () => expect(L.buscar(lista, 'pollo teriyaki').length).toBeGreaterThan(0))
+  it('saca la cantidad del texto', () => expect(['2 huevos', 'huevos', '1,5 arepas', '400 g de papa'].map(L.cantidadEn)).toEqual([2, 1, 1.5, 1]))
+  it('los nutrientes cuadran con las calorías', () => {
+    for (const x of OTRAS) {
+      for (const c of ['p', 'h', 'f']) expect(Number.isFinite(x[c]), x.n).toBe(true)
+      expect(4 * x.p + 4 * x.h + 9 * x.f, x.n).toBeLessThanOrEqual(x.k + 0.01)
+    }
+    const pl = L.calcularPlan(p(), 80)
+    expect(Math.abs(pl.proteina * 4 + pl.carbos * 4 + pl.grasa * 9 - pl.objetivo)).toBeLessThan(25)
+    expect(pl.carbos).toBeGreaterThan(80)
+  })
+  it('no hay comidas repetidas', () => expect(new Set(OTRAS.map((x) => x.n)).size).toBe(OTRAS.length))
+  it('limpia lo que llega del código de barras', () => {
+    const galleta = { product_name: 'Galletas de avena', brands: 'Marca, Otra', nutriments: { 'energy-kcal_100g': 450, proteins_100g: 7, carbohydrates_100g: 60, fat_100g: 18 }, serving_quantity: '30' }
+    expect(L.deProducto(galleta)).toEqual({ n: 'Galletas de avena, Marca', k: 450, p: 7, h: 60, f: 18, g: 30, med: 'porción del paquete', meds: 'porciones del paquete' })
+    expect(L.deProducto({ ...galleta, serving_quantity: null }).g).toBe(100)
+    for (const malo of [null, undefined, {}, { ...galleta, nutriments: {} }, { ...galleta, product_name: '' }, { ...galleta, nutriments: { 'energy-kcal_100g': 4500 } }]) expect(L.deProducto(malo)).toBe(null)
+  })
+})
+
+describe('videos', () => {
+  it('cada ejercicio tiene su búsqueda', () => {
+    for (const x of [...EJERCICIOS, ...CARDIO]) expect(videosDe(x)).toMatch(/^https:\/\/www\.youtube\.com\/results\?search_query=.{10}/)
+  })
+})
+
 describe('anotar comida y medidas', () => {
   it('calcula por medida casera, por gramos y por porción', () => {
     const arroz = { k: 130, p: 2.5, g: 120 }
-    expect(L.porCantidad(arroz, 1.5, 'u')).toEqual({ k: 234, p: 5 })
-    expect(L.porCantidad(arroz, 100, 'g')).toEqual({ k: 130, p: 3 })
-    expect(L.porCantidad({ k: 250 }, 2, 'u')).toEqual({ k: 500, p: 0 })
+    expect(L.porCantidad(arroz, 1.5, 'u')).toEqual({ k: 234, p: 5, h: 0, f: 0 })
+    expect(L.porCantidad(arroz, 100, 'g')).toEqual({ k: 130, p: 3, h: 0, f: 0 })
+    expect(L.porCantidad({ k: 250 }, 2, 'u')).toEqual({ k: 500, p: 0, h: 0, f: 0 })
   })
   it('junta varias cosas en una comida', () => {
-    const l = [{ n: 'Arroz', k: 100, p: 2 }, { n: 'Pollo', k: 165, p: 31 }]
-    expect(L.juntar(l)).toEqual({ n: 'Arroz, Pollo', k: 265, p: 33, l })
+    const l = [{ n: 'Arroz', k: 100, p: 2, h: 22, f: 1 }, { n: 'Pollo', k: 165, p: 31 }]
+    expect(L.juntar(l)).toEqual({ n: 'Arroz, Pollo', k: 265, p: 33, h: 22, f: 1, l })
     expect(L.juntar([])).toBe(null)
   })
   it('compara la última medida con la primera', () => {
@@ -204,6 +245,35 @@ describe('colores', () => {
   })
   it('un color de botón que no se lee como texto no se usa en los enlaces', () => {
     expect(variables({ ...TEMAS.Menta, verde: '#ffee88' })).toMatchObject({ enlace: TEMAS.Menta.txt, 'verde-t': '#0d1524' })
+  })
+})
+
+describe('pasar datos con QR', () => {
+  // Pinta el QR como imagen y lo vuelve a leer.
+  const foto = (t) => {
+    const q = matriz(t)
+    const n = q.getModuleCount()
+    const w = (n + 8) * 4
+    const px = new Uint8ClampedArray(w * w * 4).fill(255)
+    for (let y = 0; y < n * 4; y++) for (let x = 0; x < n * 4; x++) if (q.isDark(y >> 2, x >> 2)) px.fill(0, ((y + 16) * w + x + 16) * 4, ((y + 16) * w + x + 16) * 4 + 3)
+    return leer(px, w, w)
+  }
+  it('los datos llegan iguales aunque los QR se lean en desorden', async () => {
+    const texto = JSON.stringify(Array.from({ length: 300 }, (_, i) => ({ n: `Fríjoles con ñame ${L.azar(String(i))}`, k: i })))
+    const trozos = await empacar(texto)
+    expect(trozos.length).toBeGreaterThan(5)
+    const r = new Reunir()
+    for (const t of [...trozos].reverse()) expect(r.agregar(foto(t))).toBe(true)
+    expect(r.completo).toBe(true)
+    expect(await r.texto()).toBe(texto)
+  })
+  it('ignora otros QR y no mezcla dos juegos', () => {
+    const r = new Reunir()
+    expect(r.agregar('https://ejemplo.com')).toBe(false)
+    expect(r.agregar(null)).toBe(false)
+    r.agregar('MP1|aaa|0|2|AAAA')
+    r.agregar('MP1|bbb|1|2|BBBB')
+    expect(r.completo).toBe(false)
   })
 })
 

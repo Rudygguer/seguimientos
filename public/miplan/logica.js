@@ -96,13 +96,16 @@ export function calcularPlan(p, peso, ajuste = 0) {
   const motivo = sinBajar(p, peso)
   const ritmo = motivo ? 0 : Math.min(p.ritmo, ritmoMaximo(p, peso, ajuste))
   const objetivo = Math.max(MINIMO[p.sexo], aprox(gasto - (ritmo * KCAL_POR_KG) / 7, 50))
-  const referencia = Math.min(peso, 25 * (p.estatura / 100) ** 2)
+  const proteina = aprox(Math.min(peso, 25 * (p.estatura / 100) ** 2) * 1.4, 5)
+  const grasa = aprox((objetivo * 0.3) / 9, 5)
   return {
     motivo,
     ritmo,
     objetivo,
     gasto: aprox(gasto, 10),
-    proteina: aprox(referencia * 1.4, 5),
+    proteina,
+    grasa,
+    carbos: aprox((objetivo - proteina * 4 - grasa * 9) / 4, 5),
     semanas: ritmo ? Math.ceil((peso - p.meta) / ritmo) : null,
   }
 }
@@ -170,24 +173,68 @@ export function revisar(e, hoy) {
 
 // ---------- Registro del día ----------
 export function totalDia(d) {
-  const t = { k: 0, p: 0 }
+  const t = { k: 0, p: 0, h: 0, f: 0 }
   for (const x of [...Object.values(d?.c || {}), ...(d?.x || [])]) {
-    t.k += x.k
-    t.p += x.p || 0
+    for (const c in t) t[c] += x[c] || 0
   }
   return t
 }
 
-// Calorías y proteína de una cantidad de algo: `un` es 'g' (gramos) o 'u' (medida casera o porción).
+// Calorías, proteína (p), carbohidrato (h) y grasa (f) de una cantidad de algo: `un` es 'g' (gramos) o 'u' (medida casera o porción).
 export function porCantidad(x, cant, un) {
   const f = x.g ? (un === 'g' ? cant : cant * x.g) / 100 : cant
-  return { k: Math.round(x.k * f), p: Math.round((x.p || 0) * f) }
+  return Object.fromEntries(['k', 'p', 'h', 'f'].map((c) => [c, Math.round((x[c] || 0) * f)]))
 }
 
 // Une lo anotado en una comida en un solo registro, o null si quedó vacía.
 export function juntar(l) {
   if (!l.length) return null
-  return { n: l.map((x) => x.n).join(', '), k: l.reduce((s, x) => s + x.k, 0), p: l.reduce((s, x) => s + (x.p || 0), 0), l }
+  const total = (c) => l.reduce((s, x) => s + (x[c] || 0), 0)
+  return { n: l.map((x) => x.n).join(', '), k: total('k'), p: total('p'), h: total('h'), f: total('f'), l }
+}
+
+// ---------- Buscar comida ----------
+// Deja las palabras en su raíz para que "huevos fritos", "Huevo frito" y "guevo frito" se encuentren igual.
+const SOBRAN = new Set(['de', 'del', 'con', 'y', 'e', 'o', 'la', 'el', 'los', 'las', 'en', 'un', 'una', 'unos', 'unas', 'al', 'a', 'sin', 'comi', 'dos', 'tres', 'medio', 'media'])
+export function raices(t) {
+  return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z]+/).filter((p) => p && !SOBRAN.has(p))
+    .map((p) => p.replace(/^gue/, 'hue').replace(/v/g, 'b').replace(/z/g, 's').replace(/c(?=[ei])/g, 's').replace(/ll/g, 'y').replace(/h/g, ''))
+    .map((p) => (p.length > 3 ? p.replace(/s$/, '').replace(/[aeo]$/, '') : p))
+}
+// Primero lo que tiene todas las palabras; si no hay nada así, lo que más se parece.
+export function buscar(lista, texto) {
+  const q = raices(texto)
+  if (!q.length) return lista
+  const con = lista.map((x) => {
+    const nombre = raices(x.n)
+    const todas = [...nombre, ...raices(x.alias || '')]
+    const hay = q.filter((r) => todas.some((p) => p.startsWith(r))).length
+    const exactas = q.filter((r) => nombre.includes(r)).length
+    return { x, hay, puntos: hay * 10 + exactas * 3 + (nombre[0]?.startsWith(q[0]) ? 2 : 0) - nombre.length * 0.5 }
+  }).filter((r) => r.hay)
+  const completas = con.filter((r) => r.hay === q.length)
+  return (completas.length ? completas : con).sort((a, b) => b.puntos - a.puntos).map((r) => r.x)
+}
+// "2 huevos fritos" -> 2
+export function cantidadEn(texto) {
+  const n = Number(texto.trim().match(/^(\d{1,2}(?:[.,]\d)?)\s+\D/)?.[1].replace(',', '.'))
+  return n > 0 && n <= 30 ? n : 1
+}
+
+// Convierte un producto de Open Food Facts en algo que se puede anotar, o null si viene incompleto o absurdo.
+export function deProducto(p) {
+  const k = Number(p?.nutriments?.['energy-kcal_100g'] ?? NaN)
+  const nombre = String(p?.product_name || '').trim().slice(0, 60)
+  if (!nombre || !(k >= 0 && k <= 900)) return null
+  const marca = String(p.brands || '').split(',')[0].trim().slice(0, 30)
+  const de = (c) => Math.min(100, Math.max(0, Number(p.nutriments[`${c}_100g`]) || 0))
+  const g = Number(p.serving_quantity)
+  const porcion = g >= 5 && g <= 1000
+  return {
+    n: marca && !nombre.toLowerCase().includes(marca.toLowerCase()) ? `${nombre}, ${marca}` : nombre,
+    k, p: de('proteins'), h: de('carbohydrates'), f: de('fat'),
+    g: porcion ? g : 100, med: porcion ? 'porción del paquete' : 'porción', meds: porcion ? 'porciones del paquete' : 'porciones',
+  }
 }
 
 // Un día cuenta como anotado si tiene al menos las comidas principales.
@@ -208,7 +255,8 @@ export function porciones(plato, kcal) {
     const paso = al.medG * al.paso
     return al.fijo ? { ...i } : { a: i.a, g: Math.max(paso, aprox(i.g * f, paso)) }
   })
-  return { items, k: Math.round(suma(items, 'k')), p: Math.round(suma(items, 'p')) }
+  const total = (c) => Math.round(suma(items, c))
+  return { items, k: total('k'), p: total('p'), h: total('c'), f: total('g') }
 }
 
 // Menú de lunes a domingo: { fecha: [{ m, plato, items, k, p }] }. `platos` son los cambios hechos a mano.
@@ -240,7 +288,7 @@ export function menuSemana(lun, perfil, objetivo, platos = {}) {
       parte -= r
       if (s) quedan -= s.k
       else quedan -= objetivo * r
-      return { m, plato, meta: objetivo * r, ...(s || { items: [], k: 0, p: 0 }) }
+      return { m, plato, meta: objetivo * r, ...(s || { items: [], k: 0, p: 0, h: 0, f: 0 }) }
     })
   }
   return semana

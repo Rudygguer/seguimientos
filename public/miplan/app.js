@@ -1,8 +1,8 @@
 // Pantallas de Mi plan. Los cálculos están en logica.js; las listas, en comidas.js y ejercicios.js.
 import { iniciarApariencia } from './apariencia.js'
-import { ALIMENTOS, MOMENTOS, OTRAS } from './comidas.js'
+import { ALIMENTOS, CONSEJOS, MOMENTOS, nutrientes, OTRAS } from './comidas.js'
 import { CUERPO } from './cuerpo.js'
-import { CUIDADOS, EQUIPO, MUSCULOS, musculosDe, PATRONES } from './ejercicios.js'
+import { CUIDADOS, EQUIPO, MUSCULOS, musculosDe, PATRONES, videosDe } from './ejercicios.js'
 import * as L from './logica.js'
 
 const LLAVE = 'miplan-v1'
@@ -78,6 +78,15 @@ function calorias(k, { mini = false, mas = 0 } = {}) {
     <div class="barra ${queda < 0 ? 'pasa' : ''}"><i style="width:${Math.min(100, (lleva / obj) * 100)}%"></i></div><p class="mut chico">Calorías ${k === hoy() ? 'de hoy' : `del ${corta(k)}`}: ${num((lleva / obj) * 100)} %</p></section>`
 }
 
+// Círculos de carbohidratos, proteínas y grasas.
+function nutrientesDia(t, pl) {
+  const circulo = (n, lleva, meta, color) => {
+    const falta = meta - lleva
+    return `<div><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="pista"/><circle cx="50" cy="50" r="42" pathLength="100" class="aro" style="stroke:${color}" stroke-dasharray="${Math.min(100, (lleva / meta) * 100)} 100" ${lleva > 0 ? '' : 'visibility="hidden"'}/><text x="50" y="58" text-anchor="middle">${num((lleva / meta) * 100)}%</text></svg><b>${n}</b><span class="mut chico">${falta >= 0 ? `faltan ${num(falta)} g` : `${num(-falta)} g de más`}</span></div>`
+  }
+  return `<section class="panel"><h2>Nutrientes de hoy</h2><div class="aros">${circulo('Carbohidratos', t.h, pl.carbos, 'var(--s-carbos)')}${circulo('Proteínas', t.p, pl.proteina, 'var(--s-prote)')}${circulo('Grasas', t.f, pl.grasa, 'var(--s-grasa)')}</div><p class="mut chico">Son aproximados. La proteína es la más importante para no perder músculo.</p></section>`
+}
+
 // ---------- Figuras del cuerpo ----------
 // Cada músculo se dibuja una sola vez y se reutiliza en todos los ejercicios.
 $('#figuras').innerHTML = `<svg>${Object.entries(CUERPO).map(([s, vistas]) => Object.entries(vistas).map(([v, { zonas }]) => `<g id="${s}-${v}">${Object.entries(zonas).map(([z, ds]) => `<g id="${s}-${v}-${z}">${ds.map((d) => `<path d="${d}"/>`).join('')}</g>`).join('')}</g>`).join('')).join('')}</svg>`
@@ -89,6 +98,39 @@ function musculos(id) {
   const lista = (zs) => zs.map((z) => MUSCULOS[z]).join(', ')
   return `<div class="cuerpos">${[['frente', 'De frente'], ['espalda', 'De espaldas']].map(([v, t]) => `<figure>${figura(v, pinta(v, ayudan, 'ayudaM') + pinta(v, fuertes, 'fuerteM'))}<figcaption>${t}</figcaption></figure>`).join('')}</div>
     <div class="leyenda"><span><i class="m1"></i>Trabaja más: ${lista(fuertes)}</span>${ayudan.length ? `<span><i class="m2"></i>Ayudan: ${lista(ayudan)}</span>` : ''}</div>`
+}
+
+// ---------- Instalar en la pantalla de inicio ----------
+let invitacion = null // la da Chrome cuando la app se puede instalar
+addEventListener('beforeinstallprompt', (ev) => {
+  ev.preventDefault()
+  invitacion = ev
+})
+addEventListener('appinstalled', () => {
+  invitacion = null
+  avisar('¡Listo! Busca el ícono de Mi plan en tu celular.')
+})
+const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+const esIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1)
+const sinInstalar = () => {
+  try {
+    return instalada() || localStorage.getItem('miplan-sin-instalar') === '1'
+  } catch {
+    return instalada()
+  }
+}
+const tarjetaInstalar = (cerrable) => `<section class="panel"><div class="fila"><img src="./icono-192.png" alt="" width="48" height="48" style="border-radius:12px"><p class="crece"><b>Ten Mi plan en tu celular</b><br><span class="mut chico">Ábrela desde su ícono, como cualquier app.</span></p></div><div class="fila"><button class="fuerte crece" data-act="instalar">📲 Poner el ícono</button>${cerrable ? '<button data-act="noInstalar">Ahora no</button>' : ''}</div></section>`
+async function instalar() {
+  if (invitacion) {
+    const x = invitacion
+    invitacion = null
+    x.prompt()
+    if ((await x.userChoice).outcome === 'accepted') return
+  }
+  const pasos = esIphone()
+    ? ['Abre esta página en <b>Safari</b>.', 'Toca <b>Compartir</b> (el cuadrado con una flecha hacia arriba).', 'Baja y elige <b>Agregar a inicio</b>.', 'Toca <b>Agregar</b>.']
+    : ['Abre esta página en <b>Chrome</b>.', 'Toca el menú <b>⋮</b>, arriba a la derecha.', 'Elige <b>Agregar a la pantalla principal</b> o <b>Instalar app</b>.', 'Confirma.']
+  ventana(`<h2>Poner el ícono en tu celular</h2><ol>${pasos.map((x) => `<li>${x}</li>`).join('')}</ol>${esIphone() && E ? '<div class="aviso exigente"><b>Primero guarda una copia</b>En iPhone la app instalada empieza vacía. Guarda la copia aquí y luego, en la app nueva, toca "Ya tengo una copia".<br><button data-act="copia">Guardar copia</button></div>' : ''}<button class="fuerte" data-act="cerrar">Entendido</button>`)
 }
 
 const MOTIVOS = {
@@ -114,11 +156,13 @@ function verHoy() {
   const copiaVieja = esHoy && L.diasEntre(E.copia || E.inicio, k) >= 14
   return `
   <div class="fila">${botonDia('dia', -1, 'Día anterior', k <= E.inicio)}<h2 class="crece" style="text-align:center">${esHoy ? 'Hoy, ' : ''}${esHoy ? larga(k) : mayus(larga(k))}</h2>${botonDia('dia', 1, 'Día siguiente', esHoy)}</div>
+  ${esHoy && !sinInstalar() ? tarjetaInstalar(true) : ''}
   ${rev.estado === 'cambiar' ? `<div class="aviso exigente"><b>Tu plan se puede ajustar</b>Ya pasaron dos semanas.<br><button data-act="tab" data-v="progreso">Ver el ajuste</button></div>` : ''}
   ${calorias(k)}
+  ${nutrientesDia(t, pl)}
   ${quedan < -100 ? '<div class="aviso">Un día así no daña el plan. No te saltes comidas para compensar: sigue normal con la próxima.</div>' : ''}
   ${sinPeso ? '<section class="panel"><h2>¿Cuánto pesas hoy?</h2><p class="chico mut">Mejor en la mañana, antes de desayunar.</p><button class="fuerte" data-act="pesar">Anotar mi peso</button></section>' : ''}
-  <section class="panel"><h2>Comidas</h2><p class="mut chico">Toca el círculo si comiste el plato sugerido. Proteína: ${num(t.p)} de ${pl.proteina} g.</p><div>
+  <section class="panel"><h2>Comidas</h2><p class="mut chico">Toca el círculo si comiste el plato sugerido.</p><div>
     ${comidas.map((c) => itemComida(c, d.c?.[c.m])).join('')}
     ${(d.x || []).map((x, i) => `<div class="item"><span></span><div class="fila"><span class="crece">${esc(x.n)}<br><span class="mut chico">Extra, ${num(x.k)} calorías</span></span><button class="plano" data-act="quitarExtra" data-v="${i}" aria-label="Quitar ${esc(x.n)}">Quitar</button></div></div>`).join('')}
   </div><button data-act="otra" data-v="x">+ Agregar algo extra</button></section>
@@ -131,6 +175,7 @@ function verHoy() {
     <div><h2>Agua</h2><p>${d.agua || 0} de 8 vasos</p><div class="fila"><button data-act="agua" data-v="-1" aria-label="Quitar un vaso" ${d.agua ? '' : 'disabled'}>−</button><button data-act="agua" data-v="1" aria-label="Sumar un vaso">+</button></div></div>
     <div><h2>Pasos</h2><p>${d.pasos ? num(d.pasos) : 'Sin anotar'}</p><button data-act="pasos">Anotar</button></div>
   </section>
+  <div class="aviso"><b>Consejo del día</b>${CONSEJOS[Math.floor(L.fecha(k) / 86400000) % CONSEJOS.length]}</div>
   <section class="panel"><h2>Revisión</h2><p>${ultima ? `Última: ${corta(ultima)}.` : 'Todavía no has anotado tus medidas.'} Hazla cada dos semanas.</p><button class="${!ultima || L.diasEntre(ultima, hoy()) >= 14 ? 'fuerte' : ''}" data-act="revision">Anotar peso y medidas</button></section>
   ${copiaVieja ? '<div class="aviso"><b>Guarda una copia de tus datos</b>Si cambias de celular o borras el navegador, la copia te salva el progreso.<br><button data-act="copia">Guardar copia</button></div>' : ''}`
 }
@@ -178,14 +223,14 @@ function verEjercicio() {
     const id = `r${i}`
     return `<section class="panel"><details ${abierto(id)}><summary>${n}${i === dow ? ' (hoy)' : ''}: ${r.nombre}, ${r.minutos} minutos</summary>
       <p><b>Calentar ${r.calentar} minutos:</b> marcha suave y círculos con brazos y cadera.</p>
-      ${r.tipo === 'cardio' ? cardio(r, i) : r.lista.map((x) => `<div class="item" style="grid-template-columns:minmax(0,1fr)"><div><span class="mut chico">${PATRONES[x.x.zona]}</span><br><b>${x.x.n}</b><br>${x.dosis}${musculos(x.x.id)}<p class="chico">${x.x.como}</p><button class="plano" data-act="cambiarEj" data-v="${i}-${x.i}">Cambiar ejercicio</button></div></div>`).join('') + '<p>Descansa de 45 a 60 segundos entre series. Si terminas muy fácil, usa más peso o hazlo más lento.</p>'}
+      ${r.tipo === 'cardio' ? cardio(r, i) : r.lista.map((x) => `<div class="item" style="grid-template-columns:minmax(0,1fr)"><div><span class="mut chico">${PATRONES[x.x.zona]}</span><br><b>${x.x.n}</b><br>${x.dosis}${musculos(x.x.id)}<p class="chico">${x.x.como}</p><div class="dos juntos"><a class="enlace" href="${videosDe(x.x)}" target="_blank" rel="noopener">▶ Ver videos</a><button data-act="cambiarEj" data-v="${i}-${x.i}">Cambiar ejercicio</button></div></div></div>`).join('') + '<p>Descansa de 45 a 60 segundos entre series. Si terminas muy fácil, usa más peso o hazlo más lento.</p>'}
       <p><b>Estirar ${r.cerrar} minutos</b> al terminar.</p></details></section>`
   }).join('')}
   <div class="aviso">Si sientes dolor en el pecho, mareo o dolor fuerte en una articulación, para y busca atención médica.</div>
   <button data-act="editar" data-v="2">Cambiar días, tiempo o equipo</button>`
 }
 const min = (n) => `${n} ${n === 1 ? 'minuto' : 'minutos'}`
-const cardio = (r, i) => `<p><b>Repite ${r.vueltas} ${r.vueltas === 1 ? 'vez' : 'veces'}:</b> ${min(r.suave)} de ${r.cardio.suave} y ${min(r.fuerte)} de ${r.cardio.fuerte}.</p>${musculos(r.cardio.id)}<p class="chico mut">En la parte fuerte deberías poder decir frases cortas, pero no cantar.</p><button class="plano" data-act="cambiarEj" data-v="${i}-0">Cambiar actividad</button>`
+const cardio = (r, i) => `<p><b>Repite ${r.vueltas} ${r.vueltas === 1 ? 'vez' : 'veces'}:</b> ${min(r.suave)} de ${r.cardio.suave} y ${min(r.fuerte)} de ${r.cardio.fuerte}.</p>${musculos(r.cardio.id)}<p class="chico mut">En la parte fuerte deberías poder decir frases cortas, pero no cantar.</p><div class="dos juntos"><a class="enlace" href="${videosDe(r.cardio)}" target="_blank" rel="noopener">▶ Ver videos</a><button data-act="cambiarEj" data-v="${i}-0">Cambiar actividad</button></div>`
 
 // ---------- Progreso ----------
 function verProgreso() {
@@ -205,8 +250,9 @@ function verProgreso() {
   <section class="panel"><h2>Tu peso en kilos</h2>${ks.length > 1 ? grafica(ks) : '<p class="mut">Cuando anotes tu peso dos días verás aquí la gráfica.</p>'}
     ${ks.length ? `<details ${abierto('tp')}><summary>Ver todos los pesos</summary><table><tr><th>Fecha</th><th>Peso</th><th></th></tr>${[...ks].reverse().map((k) => `<tr><td>${corta(k)}</td><td>${num(E.pesos[k], 1)} kg</td><td><button class="plano" data-act="borrarPeso" data-v="${k}">Borrar</button></td></tr>`).join('')}</table></details>` : ''}</section>
   ${revision()}
-  <section class="panel"><h2>Últimos 7 días</h2><p>Comidas anotadas: <b>${anot} de ${semana.length} días</b></p><p>Rutinas cumplidas: <b>${rut} de ${tocaban}</b></p></section>
-  ${medidas()}`
+  <section class="panel"><h2>Tu semana</h2>${barrasSemana()}<h3>Últimos 7 días</h3><p>Comidas anotadas: <b>${anot} de ${semana.length} días</b></p><p>Rutinas cumplidas: <b>${rut} de ${tocaban}</b></p></section>
+  ${medidas()}
+  ${escalaImc()}`
 }
 
 function revision() {
@@ -221,6 +267,33 @@ function revision() {
     cambiar: () => `${r.rapido ? '<p>Es demasiado rápido para tu salud. Si no lo buscaste, consulta con tu médico.</p>' : ''}<p>Propuesta: comer <b>${Math.abs(r.cambio)} calorías ${r.cambio > 0 ? 'más' : 'menos'}</b> al día, aproximadamente.</p><div class="fila"><button class="fuerte" data-act="ajustar" data-v="${r.cambio}">Aplicar</button><button data-act="revisado">Dejar como está</button></div>`,
   }[r.estado]()
   return `<section class="panel"><h2>Ajuste cada dos semanas</h2>${datos}${t}</section>`
+}
+
+// Calorías de lunes a domingo contra el límite del día.
+function barrasSemana() {
+  const obj = plan().objetivo
+  const lun = L.lunes(hoy())
+  const dias = Array.from({ length: 7 }, (_, i) => ({ k: L.sumar(lun, i), t: L.totalDia(E.dias[L.sumar(lun, i)]).k, fin: E.dias[L.sumar(lun, i)]?.fin }))
+  const W = 340, H = 170, base = 120, alto = 90
+  const tope = Math.max(obj * 1.15, ...dias.map((d) => d.t))
+  const y = (v) => base - (v / tope) * alto
+  const barra = (d, i) => {
+    const x = i * 48 + 14
+    const a = Math.max(5, base - y(d.t))
+    return `${d.t ? `<path d="M${x} ${base}v${-(a - 4)}q0 -4 4 -4h16q4 0 4 4v${a - 4}z" fill="var(--barra)"/><text x="${x + 12}" y="${base - a - 5}" text-anchor="middle">${num(d.t)}</text>` : ''}<text x="${x + 12}" y="${base + 18}" text-anchor="middle" ${d.k === hoy() ? 'style="fill:var(--txt);font-weight:700"' : ''}>${DIAS[i].slice(0, 2)}</text>${d.fin ? `<text x="${x + 12}" y="${base + 38}" text-anchor="middle" style="fill:var(--txt)">✓</text>` : ''}`
+  }
+  return `<div class="graf"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${dias.filter((d) => d.t).map((d) => `${DIAS[L.diaSemana(d.k)]}: ${num(d.t)} calorías${d.fin ? ', rutina cumplida' : ''}`).join('. ') || 'Todavía no hay comidas anotadas esta semana'}"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--linea)"/>${dias.map(barra).join('')}<line x1="0" x2="${W}" y1="${y(obj)}" y2="${y(obj)}" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="6 4"/></svg></div><p class="mut chico">La línea punteada es tu límite: ${num(obj)} calorías. El ✓ es rutina cumplida.</p>`
+}
+
+function escalaImc() {
+  if (['embarazo', 'alimentario'].includes(plan().motivo)) return ''
+  const v = L.imc(peso(), E.perfil.estatura)
+  const tramos = [[15, 18.5, 'Bajo peso', '#257de0'], [18.5, 25, 'Saludable', '#008a17'], [25, 30, 'Sobrepeso', '#f2a600'], [30, 40, 'Obesidad', '#ec4647']]
+  const x = (n) => ((Math.min(40, Math.max(15, n)) - 15) / 25) * 320 + 10
+  const cual = tramos.find(([, b]) => v < b) || tramos.at(-1)
+  return `<section class="panel"><h2>Índice de masa corporal (IMC)</h2><p><b>${num(v, 1)}</b>: ${cual[2].toLowerCase()}</p>
+    <div class="graf"><svg viewBox="0 0 340 52" role="img" aria-label="IMC ${num(v, 1)}, en una escala de 15 a 40">${tramos.map(([a, b, , c]) => `<rect x="${x(a) + 1}" y="16" width="${x(b) - x(a) - 2}" height="10" rx="3" fill="${c}"/>`).join('')}<path d="M${x(v)} 14l-6 -10h12z" fill="var(--txt)"/>${[18.5, 25, 30].map((n) => `<text x="${x(n)}" y="44" text-anchor="middle">${num(n, 1)}</text>`).join('')}</svg></div>
+    <p class="mut chico">Compara tu peso con tu estatura. No distingue músculo de grasa, así que mira también tu cintura.</p></section>`
 }
 
 let puntosGraf = []
@@ -268,7 +341,8 @@ function verAjustes() {
   <section class="panel"><h2>Copia de seguridad</h2><p>Tus datos están solo en este navegador. Guarda una copia de vez en cuando en Drive, tu correo o tus archivos.</p>
     <p class="mut chico">${E.copia ? `Última copia: ${corta(E.copia)}` : 'Todavía no has guardado una copia.'}</p>
     <button class="fuerte" data-act="copia">Guardar copia</button><button data-act="restaurar">Restaurar una copia</button></section>
-  <section class="panel"><h2>Ponerla en tu pantalla de inicio</h2><p><b>Android (Chrome):</b> menú ⋮ y luego "Agregar a la pantalla principal".</p><p><b>iPhone (Safari):</b> botón Compartir y luego "Agregar a inicio". Hazlo antes de llenar tus datos: en iPhone la app instalada guarda aparte. Si ya los llenaste, pásalos con la copia.</p></section>
+  <section class="panel"><h2>Pasar datos a otro equipo</h2><p>Del celular al computador o al revés, con un QR. Los datos del otro equipo <b>se reemplazan</b> por los de este; no se juntan ni se actualizan solos.</p><div class="dos"><button data-act="mostrarQr">Mostrar mi QR</button><button data-act="leerQr">Leer un QR</button></div></section>
+  ${instalada() ? '' : tarjetaInstalar(false)}
   <section class="panel"><h2>Ten en cuenta</h2><p class="chico">Las calorías y porciones son aproximadas. Mi plan no reemplaza a un médico ni a un nutricionista. Si tienes una alergia, revisa siempre los ingredientes y las etiquetas.</p></section>
   <button class="plano" style="color:var(--mal)" data-act="borrarTodo">Borrar todos mis datos</button>`
 }
@@ -327,7 +401,7 @@ function verForm() {
       <div><h3>Toca lo que NO comes o no consigues</h3><p class="mut chico">Lo tachado no saldrá en el menú.</p></div>
       ${[...new Set(Object.values(ALIMENTOS).map((a) => a.grupo))].map((g) => `<div><h3>${g}</h3><div class="chips">${Object.entries(ALIMENTOS).filter(([, a]) => a.grupo === g).map(([k, a]) => chip('marca', `noComo|${k}`, a.n, f.noComo.includes(k), f.noComo.includes(k) ? 'no' : '')).join('')}</div></div>`).join('')}`,
   ][ui.paso]()
-  return `${!E && ui.paso === 0 ? `<p>Llena esto una vez y la app arma tu menú y tu rutina. Todo se queda en este celular.</p><button data-act="restaurar">Ya tengo una copia</button>` : ''}
+  return `${!E && ui.paso === 0 ? `<p>Llena esto una vez y la app arma tu menú y tu rutina. Todo se queda en este celular.</p>${sinInstalar() ? '' : tarjetaInstalar(true)}<div class="dos"><button data-act="restaurar">Ya tengo una copia</button><button data-act="leerQr">Traer datos con QR</button></div>` : ''}
   <section class="panel"><p class="mut chico">Paso ${ui.paso + 1} de 4</p><h2>${PASOS[ui.paso]}</h2>${cuerpo}<p class="error" id="error" role="alert"></p>
   <div class="fila">${ui.paso > 0 ? '<button data-act="paso" data-v="-1">Atrás</button>' : ''}${E ? '<button data-act="cancelar">Cancelar</button>' : ''}<button class="fuerte crece" data-act="${E ? 'guardarPerfil' : 'paso'}" data-v="1">${E ? 'Guardar' : ui.paso === 3 ? 'Crear mi plan' : 'Siguiente'}</button></div></section>`
 }
@@ -390,13 +464,12 @@ function pedirNumero(titulo, ayuda, valor, min, max, usar) {
 }
 
 // ---------- Anotar lo que comí ----------
-const llano = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const frac = (n) => num(n, 2)
 const listaDe = (m) => {
   const d = E.dias[ui.dia] || {}
   if (m === 'x') return d.x || []
   const c = d.c?.[m]
-  return c ? c.l || [{ n: c.n, k: c.k, p: c.p }] : []
+  return c ? c.l || [{ n: c.n, k: c.k, p: c.p, h: c.h, f: c.f }] : []
 }
 function ponerLista(m, l) {
   const d = dia()
@@ -414,8 +487,8 @@ function ponerLista(m, l) {
 function catalogo(m) {
   const meta = m === 'x' ? 0 : menu(L.lunes(ui.dia))[ui.dia].find((c) => c.m === m)?.meta
   const platos = m === 'x' ? [] : L.platosPara(m, []).map((x) => ({ n: x.n, ...L.porciones(x, meta), med: 'porción de tu plan', meds: 'porciones de tu plan' }))
-  const sueltos = Object.values(ALIMENTOS).map((a) => ({ n: a.n, k: a.k, p: a.p, g: a.medG, med: a.med, meds: a.meds }))
-  return [...sueltos, ...OTRAS.map((x) => ({ ...x, med: 'porción', meds: 'porciones' })), ...platos].map((x, i) => ({ ...x, i }))
+  const sueltos = Object.values(ALIMENTOS).map((a) => ({ n: a.n, k: a.k, p: a.p, h: a.c, f: a.g, g: a.medG, med: a.med, meds: a.meds }))
+  return [...sueltos, ...OTRAS.map((x) => ({ ...x, calle: true, med: 'porción', meds: 'porciones' })), ...platos].map((x, i) => ({ ...x, i }))
 }
 
 function ventanaOtra(m) {
@@ -426,21 +499,25 @@ function pintarComer() {
   const { m, sel } = ui.comer
   const l = listaDe(m)
   ventana(`<div class="fila"><h2 class="crece">${m === 'x' ? 'Algo extra' : `${MOMENTOS[m]}: lo que comí`}</h2>${sel ? '' : `<button class="${l.length ? 'fuerte' : ''}" data-act="cerrar">${l.length ? 'Listo' : 'Cerrar'}</button>`}</div><div id="cuenta"></div>
-    ${sel ? `<h3>${sel.x.n}</h3>
+    ${sel ? `<h3>${esc(sel.x.n)}</h3>${sel.x.web ? '<p class="mut chico">Dato de Open Food Facts, una base pública. Compáralo con la etiqueta si la tienes.</p>' : ''}
       <label>¿Cuánto comiste?</label><div class="cantidad"><button data-act="cantMas" data-v="-1" aria-label="Menos">−</button><input id="cant" inputmode="decimal" autocomplete="off" aria-label="Cantidad" value="${esc(sel.cant)}"><button data-act="cantMas" data-v="1" aria-label="Más">+</button></div>
       <label>Medida<select id="unidad"><option value="u" ${sel.un === 'u' ? 'selected' : ''}>${mayus(sel.x.med)}${sel.x.g ? ` (${num(sel.x.g)} g)` : ''}</option>${sel.x.g ? `<option value="g" ${sel.un === 'g' ? 'selected' : ''}>Gramos</option>` : ''}</select></label>
       <p id="suma"></p><p class="error" role="alert"></p><div class="fila"><button data-act="elegirComida" data-v="">Volver</button><button class="fuerte crece" data-act="agregarComida">Agregar</button></div>`
     : `${l.length ? `<div class="lista">${l.map((x, i) => `<div class="fila"><span class="crece">${esc(x.n)}<br><span class="mut chico">${num(x.k)} calorías</span></span><button class="plano" data-act="quitarComida" data-v="${i}" aria-label="Quitar ${esc(x.n)}">Quitar</button></div>`).join('')}</div>` : ''}
       <label>${l.length ? '¿Qué más comiste?' : '¿Qué comiste?'}<input id="buscar" placeholder="Busca: arroz, huevo, empanada…" autocomplete="off" value="${esc(ui.comer.q)}"></label>
       <div class="lista" id="res" style="max-height:30dvh;overflow:auto"></div>
-      <details><summary>No está en la lista</summary><div class="dos"><label>Qué fue<input id="libre" maxlength="60" autocomplete="off"></label><label>Calorías<input id="cal" inputmode="numeric" autocomplete="off"></label></div><p class="error" role="alert"></p><button data-act="otraLibre">Agregar</button></details>`}`)
+      <button data-act="codigo">Leer código de barras</button><a class="enlace" id="web" target="_blank" rel="noopener" hidden></a>
+      <details><summary>No está en la lista</summary><p class="mut chico">Mira las calorías en Google y escríbelas aquí, o toca lo que más se parezca:</p><div class="chips">${[['Algo pequeño', 150], ['Plato pequeño', 300], ['Plato normal', 550], ['Plato grande', 850]].map(([t, k]) => `<button data-act="estimar" data-v="${k}">${t}: ${k}</button>`).join('')}</div><div class="dos"><label>Qué fue<input id="libre" maxlength="60" autocomplete="off"></label><label>Calorías<input id="cal" inputmode="numeric" autocomplete="off"></label></div><p class="error" role="alert"></p><button data-act="otraLibre">Agregar</button></details>`}`)
   sel ? pintarCuenta() : listaComida()
 }
 function listaComida() {
   ui.comer.q = $('#buscar').value
-  const q = llano(ui.comer.q.trim())
-  const xs = ui.comer.cat.filter((x) => llano(x.n).includes(q))
-  $('#res').innerHTML = xs.map((x) => `<button data-act="elegirComida" data-v="${x.i}"><span>${x.n}</span><span>${num(x.g ? (x.k * x.g) / 100 : x.k)} cal</span></button>`).join('') || '<p class="mut">No la encontré. Abre "No está en la lista" y escríbela con sus calorías.</p>'
+  const q = ui.comer.q.trim()
+  const xs = L.buscar(ui.comer.cat, q)
+  $('#res').innerHTML = xs.map((x) => `<button data-act="elegirComida" data-v="${x.i}"><span>${x.n}</span><span>${num(x.g ? (x.k * x.g) / 100 : x.k)} cal</span></button>`).join('') || `<p class="mut">No encontré "${esc(q)}" en la lista.</p>`
+  $('#web').hidden = L.raices(q).length === 0
+  $('#web').href = `https://www.google.com/search?q=${encodeURIComponent(`cuántas calorías tiene ${q}`)}`
+  $('#web').textContent = `🌐 Ver calorías de "${q}" en Google`
   $('#cuenta').innerHTML = calorias(ui.dia, { mini: true })
 }
 // Lee la cantidad escrita; null si no sirve.
@@ -462,9 +539,10 @@ function cambiarUnidad(un) {
   $('#cant').value = s.cant
   pintarCuenta()
 }
+const CAMPOS_WEB = 'product_name,brands,nutriments,serving_quantity'
 const COMER = {
   elegirComida(v) {
-    ui.comer.sel = v === '' ? null : { x: ui.comer.cat[v], cant: '1', un: 'u' }
+    ui.comer.sel = v === '' ? null : { x: ui.comer.cat[v], cant: frac(L.cantidadEn(ui.comer.q)), un: 'u' }
     pintarComer()
   },
   cantMas(v) {
@@ -479,7 +557,8 @@ const COMER = {
     const c = cuenta()
     if (!c) return ($('.error', dlg).textContent = 'Escribe una cantidad válida, por ejemplo 1 o 1,5.')
     const cant = sel.un === 'g' ? `${num(c.n)} g` : `${frac(c.n)} ${c.n > 1 ? sel.x.meds : sel.x.med}`
-    sumarComida(m, { n: `${sel.x.n} (${cant})`, k: c.k, p: c.p })
+    const nombre = sel.x.calle ? (c.n === 1 ? sel.x.n : `${sel.x.n} × ${frac(c.n)}`) : `${sel.x.n} (${cant})`
+    sumarComida(m, { n: nombre, k: c.k, p: c.p, h: c.h, f: c.f })
   },
   quitarComida(v) {
     const { m } = ui.comer
@@ -487,13 +566,75 @@ const COMER = {
     pintar()
     pintarComer()
   },
+  codigo: ventanaCodigo,
+  async buscarCodigo() {
+    const c = ui.comer
+    const caja = $('#codigo')
+    const cod = caja.value.trim()
+    if (!/^\d{8,14}$/.test(cod)) return ($('.error', dlg).textContent = 'El código tiene entre 8 y 14 números.')
+    apagarCamara()
+    $('#codMsg').textContent = 'Buscando el producto…'
+    let x
+    let fallo = 'Ese producto no está en la base, o no tiene sus calorías. Vuelve y búscalo por nombre.'
+    try {
+      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${cod}.json?fields=${CAMPOS_WEB}`, { signal: AbortSignal.timeout(20000) })
+      if (!r.ok && r.status !== 404) throw new Error(r.status)
+      x = r.ok && L.deProducto((await r.json()).product)
+    } catch {
+      fallo = navigator.onLine ? 'La búsqueda no respondió. Intenta otra vez en un momento.' : 'No hay conexión a internet.'
+    }
+    if (ui.comer !== c || !caja.isConnected || !dlg.open) return
+    if (!x) return ($('#codMsg').textContent = fallo)
+    c.sel = { x: { ...x, web: true }, cant: '1', un: 'u' }
+    pintarComer()
+  },
+  estimar(v) {
+    $('#cal').value = v
+    if (!$('#libre').value) $('#libre').value = ui.comer.q.trim()
+  },
   otraLibre() {
     const n = $('#libre').value.trim()
     const k = L.leerNumero($('#cal').value)
     if (!n || !(k >= 0 && k <= 5000)) return ($('.error', dlg).textContent = 'Escribe qué fue y sus calorías (un número de 0 a 5000).')
-    sumarComida(ui.comer.m, { n, k: Math.round(k), p: 0 })
+    sumarComida(ui.comer.m, { n, k: Math.round(k), ...nutrientes(k) })
   },
 }
+// ---------- Código de barras ----------
+let camara = null
+function apagarCamara() {
+  camara?.getTracks().forEach((t) => t.stop())
+  camara = null
+}
+dlg.addEventListener('close', apagarCamara)
+async function ventanaCodigo() {
+  const puede = 'BarcodeDetector' in window && navigator.mediaDevices
+  ventana(`<h2>Código de barras</h2>${puede ? '<video id="video" playsinline muted style="width:100%;max-height:40dvh;border-radius:14px;background:#000"></video>' : ''}<p class="chico" id="codMsg" role="status">${puede ? 'Apunta la cámara al código del paquete.' : 'Este navegador no puede leerlo con la cámara. Escribe los números que están debajo de las barras.'}</p>
+    <label>Números del código<input id="codigo" inputmode="numeric" autocomplete="off" maxlength="14"></label><p class="error" role="alert"></p><div class="fila"><button data-act="elegirComida" data-v="">Volver</button><button class="fuerte crece" data-act="buscarCodigo">Buscar</button></div>`)
+  if (!puede) return
+  const video = $('#video')
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+    if (!video.isConnected || !dlg.open) return s.getTracks().forEach((t) => t.stop())
+    camara = s
+    video.srcObject = s
+    await video.play()
+    const lector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] })
+    while (camara === s && video.isConnected) {
+      const [c] = await lector.detect(video).catch(() => [])
+      if (c && camara === s && video.isConnected) {
+        $('#codigo').value = c.rawValue
+        return COMER.buscarCodigo()
+      }
+      await new Promise((r) => setTimeout(r, 250))
+    }
+  } catch {
+    if (video.isConnected) {
+      video.hidden = true
+      $('#codMsg').textContent = 'No se pudo usar la cámara. Dale permiso en el navegador o escribe los números.'
+    }
+  }
+}
+
 function sumarComida(m, x) {
   ponerLista(m, [...listaDe(m), x])
   Object.assign(ui.comer, { sel: null, q: '' })
@@ -588,18 +729,19 @@ async function compartir(datos, respaldo) {
   }
   return respaldo()
 }
+function descargar(file) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(file)
+  a.download = file.name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+  return true
+}
 async function guardarCopia() {
   const texto = JSON.stringify({ app: 'miplan', datos: { ...E, copia: hoy() } })
   const nombre = `mi-plan-${hoy()}.json`
   const file = new File([texto], nombre, { type: 'application/json' })
-  const bajar = () => {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(file)
-    a.download = nombre
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000)
-    return true
-  }
+  const bajar = () => descargar(file)
   if (await compartir({ files: [file] }, bajar)) {
     E.copia = hoy()
     guardar()
@@ -612,18 +754,81 @@ function restaurar() {
   i.type = 'file'
   i.accept = '.json,application/json'
   i.onchange = async () => {
-    const e = L.leerCopia(await i.files[0].text())
-    if (!e) return avisar('Ese archivo no es una copia de Mi plan.')
-    if (E && !confirm(`Se reemplazan los datos de este celular por los de la copia${e.copia ? ` del ${corta(e.copia)}` : ''}. ¿Continuar?`)) return
-    E = completar(e)
-    ui.form = null
-    ui.tab = 'hoy'
-    ui.dia = hoy()
-    if (guardar()) avisar('Copia restaurada.')
-    pintar()
+    recibir(await i.files[0].text(), 'Ese archivo no es una copia de Mi plan.')
   }
   i.click()
 }
+// Reemplaza los datos de este equipo por los de una copia o un QR.
+function recibir(texto, malo) {
+  const e = L.leerCopia(texto)
+  if (!e) return avisar(malo)
+  if (dlg.open) dlg.close()
+  if (E && !confirm(`Se reemplazan los datos de este equipo por los de la copia${e.copia ? ` del ${corta(e.copia)}` : ''}. ¿Continuar?`)) return
+  E = completar(e)
+  ui.form = null
+  ui.tab = 'hoy'
+  ui.dia = hoy()
+  if (guardar()) avisar('Listo, tus datos ya están aquí.')
+  pintar()
+}
+// ---------- Pasar datos con QR ----------
+// Las librerías de QR pesan, así que solo se cargan al usarlas.
+async function mostrarQr() {
+  ventana(`<h2>Pasar mis datos con QR</h2><p id="qrMsg" role="status">Preparando…</p>${cerrar}`)
+  try {
+    const Q = await import('./qr.js')
+    const trozos = await Q.empacar(JSON.stringify({ app: 'miplan', datos: { ...E, copia: hoy() } }))
+    if (!$('#qrMsg')) return
+    if (trozos.length > Q.MAXIMO) return ($('#qrMsg').textContent = 'Ya tienes muchos datos para pasarlos con QR. Usa "Guardar copia" y restaura ese archivo en el otro equipo.')
+    const varios = trozos.length > 1
+    ventana(`<h2>Pasar mis datos con QR</h2><canvas id="qrLienzo" style="width:min(100%,46dvh);margin:auto;border-radius:12px" role="img" aria-label="Código QR con tus datos"></canvas><p class="mut chico" id="qrNum" style="text-align:center"></p>
+      <p>En el otro equipo abre Mi plan, toca <b>Leer un QR</b> y apunta la cámara aquí${varios ? ', sin moverla, hasta que los lea todos' : ''}.</p><p class="chico mut">Estos QR llevan tu peso, medidas y comidas. No los compartas con otras personas.</p>
+      <div class="fila"><button class="crece" id="qrBajar">Descargar imagen</button>${cerrar}</div>`)
+    Q.animar($('#qrLienzo'), trozos, (i) => ($('#qrNum').textContent = varios ? `QR ${i} de ${trozos.length}` : ''))
+    $('#qrBajar').onclick = async () => {
+      descargar(new File([await Q.imagen(trozos)], `mi-plan-qr-${hoy()}.png`, { type: 'image/png' }))
+      avisar('Imagen descargada. Si la mandas por WhatsApp, envíala como documento para que no pierda calidad.')
+    }
+  } catch {
+    if ($('#qrMsg')) $('#qrMsg').textContent = 'Este navegador no pudo crear el QR. Usa "Guardar copia".'
+  }
+}
+async function leerQr() {
+  ventana(`<h2>Leer un QR</h2><video id="qrVideo" playsinline muted style="width:100%;max-height:44dvh;border-radius:14px;background:#000"></video><p id="qrMsg" role="status">Apunta la cámara al QR del otro equipo.</p>
+    <input type="file" accept="image/*" hidden id="qrArchivo"><div class="fila"><button class="crece" id="qrSubir">Subir la imagen del QR</button>${cerrar}</div>`)
+  const video = $('#qrVideo')
+  const decir = (t) => video.isConnected && ($('#qrMsg').textContent = t)
+  const malo = 'Ese QR no tiene datos de Mi plan.'
+  $('#qrSubir').onclick = () => $('#qrArchivo').click()
+  $('#qrArchivo').onchange = async (ev) => {
+    const f = ev.target.files[0]
+    if (!f) return
+    apagarCamara()
+    video.hidden = true
+    decir('Leyendo la imagen…')
+    const t = await import('./qr.js').then((Q) => Q.leerImagen(f)).catch(() => null)
+    if (!dlg.open || !video.isConnected) return
+    if (t) recibir(t, malo)
+    else decir('No pude leer los QR de esa imagen. Usa la que descarga Mi plan, sin recortarla y enviada como documento.')
+  }
+  try {
+    const Q = await import('./qr.js')
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } })
+    if (!video.isConnected || !dlg.open || video.hidden) return s.getTracks().forEach((x) => x.stop())
+    camara = s
+    video.srcObject = s
+    await video.play()
+    const t = await Q.leerVideo(video, () => camara === s && video.isConnected, (a, b) => decir(`Leídos ${a} de ${b}. No muevas la cámara.`))
+    if (t) recibir(t, malo)
+  } catch {
+    if (video.isConnected && !video.hidden) {
+      apagarCamara()
+      video.hidden = true
+      decir('No se pudo usar la cámara. Dale permiso en el navegador o sube la imagen del QR.')
+    }
+  }
+}
+
 function completar(e) {
   // Antes solo se guardaba la cintura.
   const { cintura = {}, ...resto } = e
@@ -647,7 +852,7 @@ const ACC = {
     if (d.c[m]) delete d.c[m]
     else {
       const c = menu(L.lunes(ui.dia))[ui.dia].find((x) => x.m === m)
-      d.c[m] = { n: c.plato.n, k: c.k, p: c.p }
+      d.c[m] = { n: c.plato.n, k: c.k, p: c.p, h: c.h, f: c.f }
     }
   },
   quitarExtra: (v) => void dia().x.splice(Number(v), 1),
@@ -726,7 +931,17 @@ const ACC = {
 // Acciones que abren algo y no cambian datos por sí mismas.
 const ABRIR = {
   cerrar: () => dlg.close(),
+  instalar,
+  noInstalar() {
+    localStorage.setItem('miplan-sin-instalar', '1')
+    avisar('Si cambias de idea, el botón queda en Ajustes.')
+    pintar()
+  },
   sugeridos: ventanaPlato,
+  mas() {
+    const cs = menu(L.lunes(ui.dia))[ui.dia]
+    ventana(`<div class="fila"><h2 class="crece">¿Qué vas a anotar?</h2>${cerrar}</div><div class="lista">${cs.map((c) => `<button data-act="otra" data-v="${c.m}"><span>${MOMENTOS[c.m]}</span><span>${E.dias[ui.dia]?.c?.[c.m] ? '✓ anotado' : ''}</span></button>`).join('')}<button data-act="otra" data-v="x"><span>Algo extra</span><span></span></button><button data-act="pesar"><span>Mi peso</span><span></span></button></div>`)
+  },
   otra: ventanaOtra,
   ...COMER,
   pesar: () => pedirNumero('Tu peso de hoy (kg)', 'Mejor en la mañana, antes de desayunar. Que suba o baje un poco de un día a otro es normal.', E.pesos[hoy()] ? String(E.pesos[hoy()]).replace('.', ',') : '', 35, 300, (n) => {
@@ -738,6 +953,8 @@ const ABRIR = {
   guardarRevision,
   pasos: () => pedirNumero('Pasos del día', 'Míralos en la app de salud de tu celular.', dia().pasos || '', 0, 100000, (n) => (dia().pasos = Math.round(n))),
   copia: guardarCopia,
+  mostrarQr,
+  leerQr,
   restaurar,
   async compartirLista() {
     const m = menu(ui.semana)
@@ -820,6 +1037,7 @@ function pintar() {
   $('#main').innerHTML = ui.form ? verForm() : VER[ui.tab]()
   $('#titulo').textContent = ui.form ? 'Mi plan' : ui.tab === 'hoy' ? (E.perfil.nombre ? `Hola, ${E.perfil.nombre}` : 'Mi plan') : ICONOS[ui.tab][0]
   $('#nav').hidden = !!ui.form
+  $('#mas').hidden = !!ui.form || ui.tab !== 'hoy'
   $('#nav div').innerHTML = Object.entries(ICONOS).map(([k, [n, d]]) => `<button data-act="tab" data-v="${k}" ${k === ui.tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}</button>`).join('')
   pintarRitmo()
 }

@@ -111,4 +111,15 @@ export const TRABAJA = {
   nadar: 'upper-back deltoids | chest triceps abs quadriceps', agua: 'quadriceps gluteal | calves hamstring abs', escaleras: 'quadriceps gluteal | calves hamstring',
   lazo: 'calves | quadriceps deltoids forearm', baile: 'quadriceps calves | gluteal abs', marcha: 'quadriceps | calves abs gluteal',
 }
+// Los videos se buscan en YouTube por nombre. Aquí van los que se encuentran mejor con otras palabras.
+const VIDEO = {
+  sentsilla: 'sentadilla con silla sentarse y pararse', copa: 'sentadilla goblet con mancuerna', subidas: 'step up escalón', bulgara: 'sentadilla búlgara', piernarecta: 'elevación de pierna recta acostado cuádriceps',
+  bandalateral: 'caminata lateral con banda elástica glúteo', almeja: 'clamshell almeja glúteo', almejabanda: 'clamshell con banda almeja glúteo', rumano: 'peso muerto rumano con mancuernas', patada: 'patada de glúteo en cuadrupedia', femoral: 'curl femoral en máquina',
+  pared: 'flexiones de pared', flexsilla: 'flexiones inclinadas en silla', presspiso: 'press de pecho en el suelo con mancuernas', presshombro: 'press de hombros con mancuernas', pressbanda: 'press de pecho con banda elástica', pressmaquina: 'press de pecho en máquina',
+  omoplatos: 'ángeles en la pared wall slides', apreton: 'retracción escapular de pie', nadador: 'ejercicio nadador superman boca abajo', remobanda: 'remo sentado con banda elástica', colgarse: 'dead hang colgarse en barra', negativas: 'dominadas negativas',
+  planchapared: 'plancha en la pared', bicho: 'dead bug abdomen', perro: 'bird dog', planchalado: 'plancha lateral', taloneo: 'toques de talón dead bug principiantes',
+  caminar: 'técnica de caminata rápida', bici: 'bicicleta intervalos principiantes', maquina: 'elíptica intervalos principiantes', nadar: 'natación principiantes', agua: 'caminar en el agua piscina ejercicios', escaleras: 'subir escaleras cardio', lazo: 'saltar lazo principiantes', baile: 'rumba en casa principiantes', marcha: 'marcha en el puesto cardio en casa',
+}
+export const videosDe = (x) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${VIDEO[x.id] || x.n} ejercicio cómo hacerlo`)}`
+
 export const musculosDe = (id) => TRABAJA[id].split('|').map((t) => t.trim().split(' ').filter(Boolean))

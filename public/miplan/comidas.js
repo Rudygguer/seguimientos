@@ -118,21 +118,75 @@ export const PLATOS = [
   }),
 }))
 
-// Para "Comí otra cosa": [nombre, calorías aproximadas de una porción normal]
+// Qué parte de las calorías viene de [proteína, carbohidrato, grasa] según el tipo de comida. Es un estimado.
+const TIPOS = {
+  nada: [0, 0, 0], huevo: [0.3, 0.03, 0.67], alcohol: [0.01, 0.2, 0], grasa: [0.07, 0.1, 0.83], dulce: [0.06, 0.56, 0.38], azucar: [0.02, 0.96, 0.02],
+  proteina: [0.65, 0.12, 0.23], queso: [0.27, 0.04, 0.69], lacteo: [0.18, 0.52, 0.3], fruta: [0.05, 0.91, 0.04], legumbre: [0.26, 0.62, 0.12],
+  magra: [0.55, 0.08, 0.37], grasosa: [0.28, 0.12, 0.6], frito: [0.08, 0.52, 0.4], conqueso: [0.15, 0.48, 0.37], harina: [0.1, 0.74, 0.16], plato: [0.2, 0.46, 0.34],
+}
+// Gramos de proteína (p), carbohidrato (h) y grasa (f) de unas calorías.
+export function nutrientes(k, tipo = 'plato') {
+  const [p, h, f] = TIPOS[tipo]
+  return { p: (k * p) / 4, h: (k * h) / 4, f: (k * f) / 9 }
+}
+
+// Uno por día, en orden.
+export const CONSEJOS = [
+  'Sirve primero la verdura y la proteína, y al final la harina. Llena más con menos calorías.',
+  'Toma agua antes de decidir si tienes hambre: a veces es sed.',
+  'Las bebidas con azúcar suman calorías y casi no llenan. Cambiarlas por agua es de lo que más ayuda.',
+  'Mide el aceite con una cucharadita. Una cucharada tiene unas 120 calorías.',
+  'Si un día te pasas, sigue normal con la próxima comida. Lo que cuenta es la semana.',
+  'La proteína en cada comida ayuda a cuidar el músculo mientras bajas de peso.',
+  'Dormir bien también cuenta: con poco sueño da más hambre.',
+  'Come sin pantallas cuando puedas. Es más fácil notar que ya estás bien.',
+  'Diez minutos de caminata después de comer ya suman.',
+  'Pésate en las mismas condiciones y mira el promedio, no un solo día.',
+  'Deja la fruta lavada y a la vista. Lo que está a la mano es lo que se come.',
+  'Come la fruta entera en vez de en jugo: tiene fibra y llena más.',
+  'Anota también los picoteos. Lo que no se anota es lo que más confunde.',
+  'Cocina porciones de más y guárdalas. Un plato listo evita pedir a domicilio.',
+]
+
+// Para "Anotar lo que comí": [nombre, calorías aproximadas de esa porción, tipo de comida, otras palabras para encontrarla]
 export const OTRAS = [
-  ['Empanada de carne', 250], ['Empanada de pollo', 240], ['Buñuelo mediano', 290], ['Pandebono', 240], ['Almojábana', 250],
-  ['Pandeyuca', 230], ['Arepa de huevo', 390], ['Arepa con queso y mantequilla', 350], ['Arepa de chócolo con queso', 400],
-  ['Arepa rellena', 550], ['Bandeja paisa', 1400], ['Almuerzo corriente completo', 900], ['Ajiaco con todo', 700],
-  ['Sancocho con arroz', 700], ['Mondongo', 500], ['Lechona (plato)', 700], ['Tamal', 650], ['Arroz con pollo', 600],
-  ['Arroz chino (plato)', 800], ['Sopa del día (plato)', 200], ['Hamburguesa sencilla', 600], ['Hamburguesa con papas', 1000],
-  ['Perro caliente', 550], ['Pizza (1 porción)', 300], ['Salchipapa', 850], ['Pollo asado (¼) con papa', 700],
-  ['Pollo broaster (1 presa)', 350], ['Chorizo con arepa', 450], ['Chicharrón (porción)', 500], ['Morcilla (1 unidad)', 300],
-  ['Patacón con hogao', 350], ['Papas a la francesa', 350], ['Papas de paquete', 150], ['Sándwich de jamón y queso', 350],
-  ['Gaseosa (400 ml)', 170], ['Gaseosa sin azúcar', 0], ['Malta (330 ml)', 160], ['Cerveza (330 ml)', 140],
-  ['Aguardiente (1 copa)', 70], ['Vino (1 copa)', 125], ['Jugo en agua con azúcar', 130], ['Jugo en leche con azúcar', 220],
-  ['Aguapanela (1 vaso)', 100], ['Chocolate en leche', 200], ['Café con leche y azúcar', 110], ['Tinto sin azúcar', 2],
-  ['Avena líquida (1 vaso)', 220], ['Kumis (1 vaso)', 180], ['Helado (1 bola)', 200], ['Torta (1 tajada)', 350],
-  ['Oblea con arequipe', 280], ['Bocadillo (1 unidad)', 100], ['Arequipe (1 cucharada)', 65], ['Postre de natas', 320],
-  ['Cholado', 350], ['Galletas (1 paquete)', 200], ['Chocolatina pequeña', 65], ['Pan blandito o rollo', 200],
-  ['Croissant', 280], ['Fruta (1 porción)', 80], ['Puñado de maní', 120], ['Huevo frito', 110], ['Pocillo de arroz', 160],
-].map(([n, k]) => ({ n, k }))
+  ['Empanada de carne', 250, 'frito'], ['Empanada de pollo', 240, 'frito'], ['Buñuelo mediano', 290, 'frito'], ['Pandebono', 240, 'conqueso'], ['Almojábana', 250, 'conqueso'],
+  ['Pandeyuca', 230, 'conqueso'], ['Arepa de huevo', 390, 'conqueso'], ['Arepa con queso y mantequilla', 350, 'conqueso'], ['Arepa de chócolo con queso', 400, 'conqueso'],
+  ['Arepa rellena', 550, 'conqueso'], ['Bandeja paisa', 1400, 'plato'], ['Almuerzo corriente completo', 900, 'plato'], ['Ajiaco con todo', 700, 'plato'],
+  ['Sancocho con arroz', 700, 'plato'], ['Mondongo', 500, 'plato'], ['Lechona (plato)', 700, 'grasosa'], ['Tamal', 650, 'conqueso'], ['Arroz con pollo', 600, 'plato'],
+  ['Arroz chino (plato)', 800, 'plato'], ['Sopa del día (plato)', 200, 'harina'], ['Hamburguesa sencilla', 600, 'plato'], ['Hamburguesa con papas', 1000, 'plato'],
+  ['Perro caliente', 550, 'plato'], ['Pizza (1 porción)', 300, 'conqueso'], ['Salchipapa', 850, 'frito'], ['Pollo asado (¼) con papa', 700, 'plato'],
+  ['Pollo broaster (1 presa)', 350, 'grasosa'], ['Chorizo con arepa', 450, 'plato'], ['Chicharrón (porción)', 500, 'grasosa'], ['Morcilla (1 unidad)', 300, 'grasosa'],
+  ['Patacón con hogao', 350, 'frito'], ['Papas a la francesa', 350, 'frito'], ['Papas de paquete', 150, 'frito'], ['Sándwich de jamón y queso', 350, 'conqueso'],
+  ['Gaseosa (400 ml)', 170, 'azucar'], ['Gaseosa sin azúcar', 0, 'nada'], ['Malta (330 ml)', 160, 'azucar'], ['Cerveza (330 ml)', 140, 'alcohol'],
+  ['Aguardiente (1 copa)', 70, 'alcohol'], ['Vino (1 copa)', 125, 'alcohol'], ['Jugo en agua con azúcar', 130, 'azucar'], ['Jugo en leche con azúcar', 220, 'lacteo'],
+  ['Aguapanela (1 vaso)', 100, 'azucar'], ['Chocolate en leche', 200, 'lacteo'], ['Café con leche y azúcar', 110, 'lacteo'], ['Tinto sin azúcar', 2, 'nada'],
+  ['Avena líquida (1 vaso)', 220, 'lacteo'], ['Kumis (1 vaso)', 180, 'lacteo'], ['Helado (1 bola)', 200, 'dulce'], ['Torta (1 tajada)', 350, 'dulce'],
+  ['Oblea con arequipe', 280, 'dulce'], ['Bocadillo (1 unidad)', 100, 'azucar'], ['Arequipe (1 cucharada)', 65, 'dulce'], ['Postre de natas', 320, 'dulce'],
+  ['Cholado', 350, 'azucar'], ['Galletas (1 paquete)', 200, 'dulce'], ['Chocolatina pequeña', 65, 'dulce'], ['Pan blandito o rollo', 200, 'harina'],
+  ['Croissant', 280, 'dulce'], ['Fruta (1 porción)', 80, 'fruta'], ['Puñado de maní', 120, 'grasa'], ['Huevo frito (1 unidad)', 110, 'huevo', 'estrellado'], ['Huevo revuelto (1 unidad)', 105, 'huevo'], ['Huevo perico (1 unidad)', 115, 'huevo'], ['Huevo cocido o tibio (1 unidad)', 75, 'huevo', 'duro hervido'],
+  ['Omelette con queso (2 huevos)', 300, 'huevo', 'tortilla de huevo'], ['Huevos rancheros (2 huevos)', 330, 'huevo', 'salchicha'], ['Pocillo de arroz', 160, 'harina', 'blanco'],
+  ['Arroz con huevo (plato)', 400, 'plato'], ['Arroz con coco (1 pocillo)', 250, 'harina'], ['Arroz con leche (1 vaso)', 280, 'dulce'], ['Arepa asada sola (mediana)', 130, 'harina'], ['Arepa con mantequilla', 200, 'harina'],
+  ['Arepa boyacense', 300, 'conqueso'], ['Arepa frita', 250, 'frito'], ['Pan tajado (1 tajada)', 75, 'harina', 'blanco molde'], ['Pan con mantequilla (1 unidad)', 220, 'harina'], ['Pan de queso (1 unidad)', 230, 'conqueso'], ['Tostada (1 unidad)', 60, 'harina'],
+  ['Roscón', 350, 'harina'], ['Mogolla integral', 200, 'harina'], ['Galletas de soda (1 paquete)', 130, 'dulce', 'saladas saltinas'], ['Ponqué (1 tajada)', 280, 'dulce', 'bizcocho'], ['Brownie', 280, 'dulce'], ['Dona', 280, 'dulce', 'donut'],
+  ['Pancakes (2 unidades)', 300, 'harina', 'panqueques'], ['Waffle con dulce', 400, 'dulce'], ['Cereal azucarado con leche', 230, 'harina', 'zucaritas'], ['Granola con yogur', 300, 'harina'],
+  ['Calentado con huevo y arepa', 700, 'plato'], ['Calentado (plato)', 550, 'plato'], ['Changua (plato)', 280, 'plato'], ['Caldo de costilla (plato)', 300, 'magra'], ['Consomé de pollo', 90, 'magra', 'caldo'],
+  ['Tajadas de plátano maduro fritas (4)', 220, 'frito'], ['Patacones (2 unidades)', 250, 'frito'], ['Plátano asado con queso', 330, 'conqueso'], ['Yuca frita (porción)', 330, 'frito'], ['Papa salada (2 unidades)', 170, 'harina', 'cocida'],
+  ['Papa criolla frita (porción)', 250, 'frito'], ['Papa rellena', 350, 'frito'], ['Puré de papa (1 pocillo)', 210, 'frito'], ['Papas en casco (porción)', 280, 'frito', 'horno'], ['Carimañola', 280, 'frito'], ['Aborrajado', 350, 'frito'], ['Deditos de queso (1 unidad)', 180, 'conqueso', 'palito'],
+  ['Pastel de pollo', 380, 'conqueso', 'hojaldre'], ['Croqueta (1 unidad)', 120, 'frito'], ['Fríjoles con garra (plato)', 550, 'plato', 'chicharron'], ['Lentejas guisadas (1 pocillo)', 230, 'legumbre'], ['Garbanzos con chorizo (plato)', 500, 'plato'],
+  ['Pollo frito (1 presa)', 300, 'grasosa'], ['Pollo asado (1 presa)', 230, 'magra'], ['Alitas de pollo (4 unidades)', 400, 'grasosa', 'bbq'], ['Nuggets de pollo (6 unidades)', 290, 'grasosa'], ['Pechuga apanada', 380, 'grasosa', 'milanesa'], ['Pechuga a la plancha', 200, 'magra', 'asada'],
+  ['Pollo en salsa (1 presa)', 300, 'magra', 'sudado guisado champiñones'], ['Carne asada (1 porción)', 280, 'magra', 'res bistec'], ['Carne frita (1 porción)', 330, 'grasosa'], ['Bistec a caballo', 420, 'grasosa'], ['Carne desmechada (1 porción)', 250, 'magra'], ['Sobrebarriga', 380, 'grasosa'],
+  ['Carne molida guisada (1 porción)', 260, 'grasosa'], ['Albóndigas (3 unidades)', 300, 'grasosa'], ['Hígado encebollado', 230, 'magra'], ['Costillas de cerdo (porción)', 500, 'grasosa', 'bbq'], ['Chuleta de cerdo', 320, 'grasosa'], ['Chuleta valluna', 550, 'plato', 'apanada'], ['Lomo de cerdo en salsa', 300, 'magra'],
+  ['Pescado frito (mojarra)', 450, 'grasosa'], ['Pescado asado', 230, 'magra', 'tilapia plancha'], ['Bagre en salsa', 350, 'magra'], ['Trucha', 280, 'magra', 'ajillo'], ['Sardinas en lata', 230, 'magra'], ['Camarones al ajillo', 250, 'magra'], ['Ceviche de camarón', 220, 'magra'], ['Cazuela de mariscos', 550, 'plato'], ['Sushi (10 piezas)', 400, 'plato', 'rollo'],
+  ['Salchicha (1 unidad)', 130, 'grasosa'], ['Chorizo (1 unidad)', 290, 'grasosa'], ['Butifarra (3 unidades)', 200, 'grasosa'], ['Jamón (1 tajada)', 35, 'queso'], ['Mortadela (1 tajada)', 60, 'grasosa'], ['Tocineta (2 tiras)', 90, 'grasosa', 'tocino'], ['Fritanga (porción)', 900, 'grasosa', 'picada'],
+  ['Pasta con carne molida', 600, 'plato', 'espaguetis bolonesa bolognesa'], ['Pasta con pollo', 550, 'plato', 'espaguetis carbonara'], ['Lasaña (1 porción)', 600, 'plato'], ['Sopa de pasta', 250, 'harina', 'fideos'], ['Crema de verduras', 180, 'harina', 'ahuyama tomate'], ['Cuchuco', 280, 'harina', 'sopa trigo'], ['Sopa de lentejas (plato)', 280, 'legumbre'], ['Sopa de menudencias', 280, 'magra'], ['Cazuela de fríjoles', 750, 'plato'],
+  ['Tacos (2 unidades)', 400, 'plato'], ['Burrito', 650, 'plato'], ['Quesadilla', 450, 'conqueso'], ['Nachos con queso', 500, 'conqueso'], ['Shawarma', 600, 'plato', 'kebab'], ['Wrap de pollo', 450, 'plato'], ['Sándwich cubano', 600, 'plato'], ['Mazorcada', 900, 'plato'], ['Chuzo de carne o pollo', 350, 'grasosa', 'pincho'], ['Choripán', 450, 'plato'], ['Hamburguesa doble', 850, 'plato'], ['Pizza personal', 900, 'conqueso'],
+  ['Ensalada César con pollo', 450, 'plato'], ['Ensalada verde sin aderezo', 40, 'fruta'], ['Ensalada con aderezo', 150, 'frito'], ['Ensalada rusa', 250, 'frito', 'papa mayonesa'], ['Ensalada de frutas con crema y queso', 450, 'dulce', 'helado'], ['Ensalada de frutas sola', 130, 'fruta', 'salpicon'],
+  ['Aguacate (medio)', 200, 'grasa'], ['Hogao (2 cucharadas)', 40, 'frito', 'guiso'], ['Mayonesa (1 cucharada)', 95, 'grasa'], ['Salsa de tomate (1 cucharada)', 20, 'azucar', 'ketchup'], ['Salsa rosada (1 cucharada)', 75, 'grasa'], ['Mantequilla (1 cucharadita)', 35, 'grasa', 'margarina'], ['Suero costeño (2 cucharadas)', 60, 'grasa', 'crema de leche'], ['Azúcar (1 cucharadita)', 16, 'azucar'], ['Miel (1 cucharada)', 60, 'azucar'], ['Mermelada (1 cucharada)', 50, 'azucar'], ['Mantequilla de maní (1 cucharada)', 95, 'grasa'], ['Crema de avellanas (1 cucharada)', 100, 'grasa', 'nutella'],
+  ['Queso costeño (1 tajada)', 95, 'queso'], ['Queso mozzarella (1 tajada)', 80, 'queso', 'doble crema'], ['Queso crema (1 cucharada)', 50, 'queso'], ['Cuajada con melao', 250, 'lacteo'], ['Yogur con azúcar (1 vaso)', 180, 'lacteo', 'bebible'], ['Yogur con cereal', 200, 'lacteo'], ['Leche entera (1 vaso)', 125, 'lacteo'], ['Leche de almendras (1 vaso)', 35, 'lacteo'], ['Leche condensada (1 cucharada)', 65, 'dulce'], ['Leche achocolatada (1 caja)', 160, 'lacteo', 'milo'],
+  ['Coca-Cola (400 ml)', 170, 'azucar', 'cocacola pepsi'], ['Jugo de caja', 110, 'azucar', 'hit'], ['Jugo natural sin azúcar (1 vaso)', 90, 'azucar'], ['Jugo de naranja (1 vaso)', 110, 'azucar'], ['Limonada con azúcar (1 vaso)', 110, 'azucar'], ['Limonada de coco', 300, 'dulce'], ['Limonada sin azúcar', 10, 'nada'], ['Té helado (1 botella)', 120, 'azucar'], ['Bebida energizante (1 lata)', 110, 'azucar', 'redbull'], ['Bebida hidratante (500 ml)', 120, 'azucar', 'gatorade'], ['Agua', 0, 'nada'], ['Aromática sin azúcar', 0, 'nada', 'te'], ['Tinto con azúcar', 40, 'azucar', 'cafe'], ['Café con leche sin azúcar', 60, 'lacteo', 'perico'], ['Capuchino', 130, 'lacteo'], ['Café frío con crema', 380, 'dulce', 'granizado frappe'], ['Chocolate en agua', 120, 'azucar'], ['Aguapanela con queso', 220, 'lacteo'], ['Malteada', 550, 'dulce', 'batido'], ['Masato (1 vaso)', 200, 'azucar'], ['Champús (1 vaso)', 230, 'azucar'], ['Lulada (1 vaso)', 180, 'azucar'],
+  ['Ron (1 trago)', 100, 'alcohol'], ['Whisky (1 trago)', 105, 'alcohol'], ['Michelada', 160, 'alcohol'], ['Cóctel (margarita o mojito)', 220, 'alcohol'], ['Cerveza light (330 ml)', 100, 'alcohol'],
+  ['Banano (1 unidad)', 90, 'fruta'], ['Manzana (1 unidad)', 80, 'fruta'], ['Mandarina (1 unidad)', 45, 'fruta'], ['Uvas (1 pocillo)', 105, 'fruta'], ['Sandía o melón (1 pocillo)', 50, 'fruta', 'patilla'], ['Granadilla (1 unidad)', 60, 'fruta'], ['Pitahaya (1 unidad)', 80, 'fruta'], ['Pera (1 unidad)', 95, 'fruta'], ['Durazno (1 unidad)', 55, 'fruta'], ['Mango biche con sal (1 vaso)', 110, 'fruta'], ['Chontaduro (3 unidades)', 180, 'fruta'],
+  ['Helado de paleta', 130, 'dulce'], ['Helado de cono con crema', 280, 'dulce'], ['Flan', 220, 'dulce'], ['Gelatina (1 vaso)', 80, 'azucar'], ['Tres leches (1 porción)', 400, 'dulce'], ['Cheesecake (1 porción)', 400, 'dulce'], ['Brevas con arequipe', 200, 'dulce'], ['Natilla (1 porción)', 230, 'dulce'], ['Cocada', 180, 'dulce'], ['Merengón', 350, 'dulce'], ['Gomitas (1 paquete)', 130, 'azucar', 'dulces'], ['Dulce o caramelo (1 unidad)', 20, 'azucar', 'bombon'], ['Chocolatina mediana', 160, 'dulce', 'barra chocolate'], ['Barra de cereal', 100, 'harina', 'granola'], ['Galleta con chips (1 unidad)', 150, 'dulce', 'chocolate'],
+  ['Platanitos (1 paquete)', 160, 'frito'], ['Chicharrón de paquete', 170, 'grasosa'], ['Doritos o snack de maíz (1 paquete)', 200, 'frito', 'mecato'], ['Maní con pasas (1 paquete)', 220, 'grasa'], ['Crispetas (1 pocillo)', 40, 'harina', 'palomitas maiz pira'], ['Crispetas de cine (mediana)', 600, 'frito', 'palomitas'], ['Batido de proteína en agua', 130, 'proteina', 'whey'], ['Tofu (100 g)', 100, 'proteina', 'soya'],
+].map(([n, k, tipo, alias = '']) => ({ n, k, alias, ...nutrientes(k, tipo) }))
