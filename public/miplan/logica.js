@@ -339,6 +339,19 @@ function peso(g, liquido) {
 
 // ---------- Ejercicio ----------
 // Cada "etapa" es una semana de rutinas cumplidas. Sube repeticiones y cada 4 etapas sube de nivel.
+// Minutos de ejercicio de un día: los de la rutina (si toca) y los que se hicieron, con las otras actividades.
+export function ejercicioDia(e, k) {
+  const toca = k >= e.inicio && e.perfil.dias.includes(diaSemana(k)) ? e.perfil.minutos : 0
+  const d = e.dias[k]
+  return { meta: toca, lleva: (d?.fin ? e.perfil.minutos : 0) + (d?.ej || []).reduce((s, x) => s + (Number(x.min) || 0), 0) }
+}
+// Lo mismo de lunes a domingo, con el total.
+export function ejercicioSemana(e, k) {
+  const dias = Array.from({ length: 7 }, (_, i) => sumar(lunes(k), i)).map((f) => ({ k: f, ...ejercicioDia(e, f) }))
+  const total = (c) => dias.reduce((s, d) => s + d[c], 0)
+  return { dias, meta: total('meta'), lleva: total('lleva') }
+}
+
 export function etapa(e) {
   const hechas = Object.values(e.dias).filter((d) => d.fin).length
   const n = Math.floor(hechas / Math.max(1, e.perfil.dias.length))

@@ -67,7 +67,8 @@ const ICONOS = {
 const chip = (act, v, t, on, clase = '') => `<button type="button" class="chip ${clase}" data-act="${act}" data-v="${v}" aria-pressed="${on}">${t}</button>`
 const check = (act, v, on, nombre) => `<button class="check" data-act="${act}" data-v="${v}" aria-pressed="${on}" aria-label="${esc(nombre)}">✓</button>`
 const abierto = (id) => `data-id="${id}" ${ui.abiertos.has(id) ? 'open' : ''}`
-const ingredientes = (c) => `<ul>${c.items.map((i) => `<li>${ALIMENTOS[i.a].n}: <b>${L.medida(i.a, i.g)}</b>${ALIMENTOS[i.a].med === 'unidad' ? '' : ` <span class="mut">(${num(i.g)} g)</span>`}</li>`).join('')}</ul><p>${c.plato.como}</p>`
+const videoReceta = (n) => `<a class="enlace" href="https://www.youtube.com/results?search_query=${encodeURIComponent(`receta ${n} saludable paso a paso`)}" target="_blank" rel="noopener">▶ Videos de la receta</a>`
+const ingredientes = (c) => `<ul>${c.items.map((i) => `<li>${ALIMENTOS[i.a].n}: <b>${L.medida(i.a, i.g)}</b>${ALIMENTOS[i.a].med === 'unidad' ? '' : ` <span class="mut">(${num(i.g)} g)</span>`}</li>`).join('')}</ul><p style="margin-bottom:8px">${c.plato.como}</p>${videoReceta(c.plato.n)}`
 const botonDia = (act, n, t, off) => `<button data-act="${act}" data-v="${n}" aria-label="${t}" ${off ? 'disabled' : ''}>${n < 0 ? '‹' : '›'}</button>`
 
 // Lo que puede comer, lo que lleva y lo que le queda. `mas` son calorías que está por agregar.
@@ -77,6 +78,18 @@ function calorias(k, { mini = false, mas = 0 } = {}) {
   const queda = obj - lleva
   return `<section class="panel tope ${mini ? 'mini' : ''}" aria-label="Calorías del día"><dl class="tres"><div><dt>Puedes comer</dt><dd>${num(obj)}</dd></div><div><dt>${mas ? 'Llevarías' : 'Llevas'}</dt><dd>${num(lleva)}</dd></div><div><dt>${queda < 0 ? 'Te pasas por' : mas ? 'Quedarían' : 'Te quedan'}</dt><dd>${num(Math.abs(queda))}</dd></div></dl>
     <div class="barra ${queda < 0 ? 'pasa' : ''}"><i style="width:${Math.min(100, (lleva / obj) * 100)}%"></i></div><p class="mut chico">Calorías ${k === hoy() ? 'de hoy' : `del ${corta(k)}`}: ${num((lleva / obj) * 100)} %</p></section>`
+}
+
+// El marcador de ejercicio: la semana, el día y qué días se cumplieron.
+function marcadorEj(k) {
+  const { dias, meta, lleva } = L.ejercicioSemana(E, k)
+  const h = dias.find((d) => d.k === k)
+  const falta = meta - lleva
+  const dia = h.meta ? `${num(h.lleva)} de ${min(h.meta)}` : h.lleva ? `${min(num(h.lleva))}, y era día de descanso` : 'descanso'
+  return `<section class="panel tope" aria-label="Ejercicio de la semana"><dl class="tres"><div><dt>Meta semanal</dt><dd>${num(meta)}</dd></div><div><dt>Llevas</dt><dd>${num(lleva)}</dd></div><div><dt>${falta < 0 ? 'De más' : 'Te faltan'}</dt><dd>${num(Math.abs(falta))}</dd></div></dl>
+    <div class="barra"><i style="width:${meta ? Math.min(100, (lleva / meta) * 100) : lleva ? 100 : 0}%"></i></div>
+    <div class="dias7">${dias.map((d, i) => `<span class="${d.lleva && d.lleva >= d.meta ? 'ok' : d.meta ? 'toca' : ''} ${d.k === k ? 'es' : ''}" role="img" aria-label="${DIAS[i]}: ${d.lleva ? `${num(d.lleva)} minutos` : d.meta ? 'toca rutina' : 'descanso'}">${d.lleva && d.lleva >= d.meta ? '✓' : DIAS[i][0]}</span>`).join('')}</div>
+    <p class="mut chico">Minutos de ejercicio. ${k === hoy() ? 'Hoy' : mayus(corta(k))}: ${dia}.</p></section>`
 }
 
 // Círculos de carbohidratos, proteínas y grasas.
@@ -167,7 +180,7 @@ function verHoy() {
     ${comidas.map((c) => itemComida(c, d.c?.[c.m])).join('')}
     ${(d.x || []).map((x, i) => `<div class="item"><span></span><div class="fila"><span class="crece">${esc(x.n)}<br><span class="mut chico">Extra, ${num(x.k)} calorías</span></span><button class="plano" data-act="quitarExtra" data-v="${i}" aria-label="Quitar ${esc(x.n)}">Quitar</button></div></div>`).join('')}
   </div><button data-act="otra" data-v="x">+ Agregar algo extra</button></section>
-  <section class="panel"><h2>Ejercicio</h2>
+  <section class="panel"><h2>Ejercicio</h2>${barraEj(k)}
     ${r ? `<p>${r.tipo === 'cardio' ? `Cardio: ${r.nombre}` : `Fuerza: ${r.lista.length} ejercicios`}, ${r.minutos} minutos</p>
     <div class="fila"><button class="${d.fin ? '' : 'fuerte'}" data-act="fin">${d.fin ? '✓ Rutina cumplida' : 'Ya la hice'}</button><button class="plano" data-act="verRutina" data-v="${L.diaSemana(k)}">Ver rutina</button></div>`
       : '<p>Día de descanso. Descansar también hace parte del plan.</p>'}
@@ -180,6 +193,13 @@ function verHoy() {
   <div class="aviso"><b>Consejo del día</b>${CONSEJOS[Math.floor(L.fecha(k) / 86400000) % CONSEJOS.length]}</div>
   <section class="panel"><h2>Revisión</h2><p>${ultima ? `Última: ${corta(ultima)}.` : 'Todavía no has anotado tus medidas.'} Hazla cada dos semanas.</p><button class="${!ultima || L.diasEntre(ultima, hoy()) >= 14 ? 'fuerte' : ''}" data-act="revision">Anotar peso y medidas</button></section>
   ${copiaVieja ? '<div class="aviso"><b>Guarda una copia de tus datos</b>Si cambias de celular o borras el navegador, la copia te salva el progreso.<br><button data-act="copia">Guardar copia</button></div>' : ''}`
+}
+
+function barraEj(k) {
+  const d = L.ejercicioDia(E, k)
+  const s = L.ejercicioSemana(E, k)
+  const barra = (t, x) => `<div><p class="chico">${t}: <b>${num(x.lleva)}${x.meta ? ` de ${num(x.meta)}` : ''} minutos</b></p><div class="barra"><i style="width:${x.meta ? Math.min(100, (x.lleva / x.meta) * 100) : x.lleva ? 100 : 0}%"></i></div></div>`
+  return `${d.meta || d.lleva ? barra(k === hoy() ? 'Hoy' : 'Ese día', d) : ''}${barra(L.lunes(k) === L.lunes(hoy()) ? 'Esta semana' : 'Esa semana', s)}`
 }
 
 function itemComida(c, hecho) {
@@ -249,7 +269,7 @@ function verCompras() {
 function verEjercicio() {
   const et = L.etapa(E)
   const dow = L.diaSemana(hoy())
-  return `<section class="panel"><h2>Tu semana</h2><p class="chico mut">Llevas ${et.n} ${et.n === 1 ? 'semana cumplida' : 'semanas cumplidas'}. Cada una sube un poco las repeticiones, y cada cuatro cambian los ejercicios.</p></section>
+  return `${marcadorEj(hoy())}<section class="panel"><h2>Tu rutina</h2><p class="chico mut">Llevas ${et.n} ${et.n === 1 ? 'semana cumplida' : 'semanas cumplidas'}. Cada una sube un poco las repeticiones, y cada cuatro cambian los ejercicios.</p></section>
   <section class="panel"><h2>¿Hiciste otra cosa?</h2><p class="mut chico">Nadar, caminadora, bailar, un partido… Aquí salen los últimos 7 días.</p>${listaEj(ultimos7(), true)}<button class="fuerte" data-act="otroEj">+ Agregar otro ejercicio</button></section>
   ${E.perfil.salud.includes('condicion') || E.perfil.salud.includes('embarazo') ? '<div class="aviso exigente"><b>Antes de empezar</b>Pregúntale a tu médico si estos ejercicios te sirven.</div>' : ''}
   ${DIAS.map((n, i) => {

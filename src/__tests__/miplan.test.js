@@ -238,6 +238,14 @@ describe('anotar comida y medidas', () => {
     expect(L.buscar(ACTIVIDADES, 'caminadora electrica')[0].n).toBe('Caminadora eléctrica')
     expect(L.buscar(ACTIVIDADES, 'natación')[0].n).toBe('Nadar')
   })
+  it('suma los minutos de ejercicio del día y de la semana', () => {
+    const e = { inicio: LUN, perfil: p({ dias: [0, 2, 4], minutos: 30 }), dias: { [LUN]: { fin: true, ej: [{ min: 20 }] }, [L.sumar(LUN, 1)]: { ej: [{ min: 45 }] } } }
+    expect(L.ejercicioDia(e, LUN)).toEqual({ meta: 30, lleva: 50 })
+    expect(L.ejercicioDia(e, L.sumar(LUN, 1))).toEqual({ meta: 0, lleva: 45 })
+    expect(L.ejercicioSemana(e, L.sumar(LUN, 3))).toMatchObject({ meta: 90, lleva: 95 })
+    // Quien empieza a mitad de semana no carga con los días que ya pasaron.
+    expect(L.ejercicioSemana({ ...e, inicio: L.sumar(LUN, 3), dias: {} }, LUN).meta).toBe(30)
+  })
   it('la lista de compras crece con las personas', () => {
     const m = L.menuSemana(LUN, p(), 1500)
     const huevos = (n) => parseInt(Object.values(L.compras(m, n)).flat().find((x) => x.a === 'huevo').cuanto)

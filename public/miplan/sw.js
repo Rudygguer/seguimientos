@@ -1,6 +1,6 @@
 // Permite abrir el plan sin Internet.
 // Trae lo más nuevo; si no hay conexión o tarda demasiado, usa la copia guardada.
-const CACHE = 'miplan-v4'
+const CACHE = 'miplan-v5'
 const ARCHIVOS = ['./', './app.js', './logica.js', './comidas.js', './ejercicios.js', './cuerpo.js', './apariencia.js', './qr.js', './externo/qrcode.js', './externo/jsqr.js', './manifest.webmanifest', './icono.svg', './icono-192.png']
 const ESPERA = 2500
 
