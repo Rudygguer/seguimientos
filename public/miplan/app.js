@@ -4,7 +4,11 @@ import { ALIMENTOS, CONSEJOS, MOMENTOS, nutrientes, OTRAS } from './comidas.js'
 import { CUERPO } from './cuerpo.js'
 import { ACTIVIDADES, OTRA_ACTIVIDAD, CUIDADOS, EQUIPO, MUSCULOS, musculosDe, PATRONES, videosDe } from './ejercicios.js'
 import * as L from './logica.js'
-import { pantalla } from './pantalla.js'
+import { pantalla as camino } from './vistas/camino.js'
+import { pantalla as lista } from './vistas/lista.js'
+import { pantalla as mapa } from './vistas/mapa.js'
+import { pantalla as paso } from './vistas/paso.js'
+import { pantalla as tarjetas } from './vistas/tarjetas.js'
 
 const LLAVE = 'miplan-v1'
 const $ = (s, r = document) => r.querySelector(s)
@@ -255,7 +259,7 @@ function verCompras() {
 }
 
 // ---------- Ejercicio ----------
-// La base es común: qué ejercicios tocan, cuáles van hechos y su detalle. La forma de mostrarlos está en pantalla.js.
+// La base es común: qué ejercicios tocan, cuáles van hechos y su detalle. La forma de mostrarlos está en vistas/.
 function semanaEj() {
   const { dias, meta, lleva } = L.ejercicioSemana(E, hoy())
   const falta = meta - lleva
@@ -306,6 +310,15 @@ function recortar() {
   }
 }
 
+const VISTAS = {
+  paso: ['Paso a paso', 'Un ejercicio a la vez, en grande', paso],
+  lista: ['Lista para marcar', 'Toda la rutina, con un círculo para marcar', lista],
+  tarjetas: ['Tarjetas', 'Cuadros con el dibujo del músculo', tarjetas],
+  mapa: ['Mapa del cuerpo', 'Los músculos se ponen verdes al trabajarlos', mapa],
+  camino: ['Camino', 'De parada en parada, como un juego', camino],
+}
+const vista = () => (Object.hasOwn(VISTAS, E.vistaEj) ? E.vistaEj : 'paso')
+
 function verEjercicio() {
   const k = ui.diaEj
   const et = L.etapa(E)
@@ -317,7 +330,7 @@ function verEjercicio() {
     const puede = puedeMarcar(k)
     const lleva = (p) => L.seriesHechas(d, p)
     const hecho = (p) => lleva(p) >= p.series
-    cuerpo = pantalla({
+    cuerpo = VISTAS[vista()][2]({
       ...hay, k, puede, lleva, hecho, ui, esc, num, min, mayus, musculosDe, MUSCULOS, videosDe, chip,
       total: hay.pasos.length,
       hechos: hay.pasos.filter(hecho).length,
@@ -337,6 +350,7 @@ function verEjercicio() {
     cuerpo = `${semanaEj()}<section class="panel"><h2>${k === hoy() ? 'Hoy' : mayus(larga(k))}: descanso</h2><p>Descansar también hace parte del plan. ${prox ? `La próxima rutina es el ${larga(prox)}.` : ''}</p></section>`
   }
   return `${E.perfil.salud.includes('condicion') || E.perfil.salud.includes('embarazo') ? '<div class="aviso exigente"><b>Antes de empezar</b>Pregúntale a tu médico si estos ejercicios te sirven.</div>' : ''}
+  <button data-act="elegirVista" aria-haspopup="dialog">Vista: <b>${VISTAS[vista()][0]}</b> <span aria-hidden="true">▾</span></button>
   ${cuerpo}
   ${otras}
   <section class="panel"><p class="chico mut">Llevas ${et.n} ${et.n === 1 ? 'semana cumplida' : 'semanas cumplidas'}. Cada una sube un poco las repeticiones, y cada cuatro cambian los ejercicios.</p><button data-act="editar" data-v="2">Cambiar días, tiempo o equipo</button></section>
@@ -1054,6 +1068,18 @@ function irDiaEj(k) {
   ui.descansa = 0
 }
 const EJ = {
+  elegirVista() {
+    ventana(`<div class="fila"><h2 class="crece">¿Cómo quieres ver tu rutina?</h2>${cerrar}</div><div class="lista vistas">${Object.entries(VISTAS).map(([c, [n, t]]) => `<button data-act="ponerVista" data-v="${c}" aria-pressed="${c === vista()}"><span><b>${n}</b><br><span class="mut chico">${t}</span></span><span aria-hidden="true">${c === vista() ? '✓' : ''}</span></button>`).join('')}</div><p class="mut chico">Solo cambia cómo se ve. Lo que ya marcaste sigue igual.</p>`)
+  },
+  ponerVista(v) {
+    E.vistaEj = v
+    ui.pasoEj = null
+    ui.zonaEj = ''
+    guardar()
+    dlg.close()
+    pintar()
+    scrollTo(0, 0)
+  },
   abrirEj: (v) => ventanaPaso(Number(v)),
   marcarSerie(v) {
     const [i, n] = v.split('|').map(Number)

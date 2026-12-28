@@ -1,5 +1,5 @@
 // Cómo se ve la rutina del día. Recibe los pasos y los botones ya armados por app.js.
-// Opción 1, Paso a paso: un ejercicio a la vez.
+// Vista Paso a paso: un ejercicio a la vez.
 export function pantalla({ pasos, hecho, puede, aviso, titulo, semana, total, hechos, musculos, videosDe, botonesSerie, descanso, ui }) {
   const pendiente = pasos.findIndex((p) => !hecho(p))
   const i = ui.pasoEj ?? pendiente

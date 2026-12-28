@@ -1,7 +1,7 @@
 // Permite abrir el plan sin Internet.
 // Trae lo más nuevo; si no hay conexión o tarda demasiado, usa la copia guardada.
-const CACHE = 'miplan-v6'
-const ARCHIVOS = ['./', './app.js', './logica.js', './comidas.js', './ejercicios.js', './cuerpo.js', './pantalla.js', './apariencia.js', './qr.js', './externo/qrcode.js', './externo/jsqr.js', './manifest.webmanifest', './icono.svg', './icono-192.png']
+const CACHE = 'miplan-v7'
+const ARCHIVOS = ['./', './app.js', './logica.js', './comidas.js', './ejercicios.js', './cuerpo.js', './vistas/paso.js', './vistas/lista.js', './vistas/tarjetas.js', './vistas/mapa.js', './vistas/camino.js', './apariencia.js', './qr.js', './externo/qrcode.js', './externo/jsqr.js', './manifest.webmanifest', './icono.svg', './icono-192.png']
 const ESPERA = 2500
 
 self.addEventListener('install', (e) => {

@@ -93,6 +93,7 @@
   #mas { position:fixed; right:max(16px,calc(50vw - 294px)); bottom:calc(76px + env(safe-area-inset-bottom)); z-index:2; width:60px; height:60px; padding:0; border-radius:50%; font-size:2rem; line-height:1; box-shadow:0 4px 14px #0005; }
   .semana { gap:8px; } .dias7 { display:grid; grid-template-columns:repeat(7,1fr); justify-items:center; } .dias7 button { width:40px; min-height:40px; height:40px; padding:0; border:2px solid transparent; border-radius:50%; font-size:.9rem; color:var(--mut); background:var(--suave); }
   .dias7 .toca { background:none; border-color:var(--verde); color:var(--txt); font-weight:700; } .dias7 .ok { background:var(--verde); color:var(--verde-t); font-weight:700; } .dias7 .es { outline:3px solid var(--mango); outline-offset:1px; }
+  .lista.vistas span:last-child { white-space:normal; } .vistas > button { width:100%; } .vistas [aria-pressed=true] { background:var(--suave); border-radius:12px; } .vistas > button > span:last-child { color:var(--verde); font-weight:800; font-size:1.2rem; }
   .series { justify-content:center; } .icono { font-size:2.6rem; line-height:1.2; text-align:center; } .recorte { display:block; }
   .medidas { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .medidas .chip { padding:4px 8px; font-size:.92rem; }
   .chip small { white-space:nowrap; opacity:.8; font-weight:400; } .lista-c { gap:4px; } .linea-check:has(:checked) span { text-decoration:line-through; color:var(--mut); }
