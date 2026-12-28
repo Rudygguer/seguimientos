@@ -1,5 +1,5 @@
 // Cálculos de Mi plan. Aquí no se toca la pantalla ni el guardado.
-import { ALIMENTOS, PLATOS, REPARTO } from './comidas.js'
+import { ALIMENTOS, MEDIDAS_COMIDA, PLATOS, REPARTO } from './comidas.js'
 import { CARDIO, EJERCICIOS } from './ejercicios.js'
 
 const dos = (n) => String(n).padStart(2, '0')
@@ -48,6 +48,9 @@ export function gastoDiario(p, peso, ajuste = 0) {
   const ejercicio = (p.dias.length * p.minutos * 3 * peso) / 60 / 7
   return reposo * ACTIVIDAD[p.actividad] + ejercicio + ajuste
 }
+
+// Calorías que gasta una actividad, sin contar las que se gastarían en reposo.
+export const gastoActividad = (met, kg, minutos) => Math.round(((met - 1) * kg * minutos) / 60)
 
 // Motivo por el que la app no debe proponer comer menos, o null.
 export function sinBajar(p, peso) {
@@ -180,10 +183,22 @@ export function totalDia(d) {
   return t
 }
 
-// Calorías, proteína (p), carbohidrato (h) y grasa (f) de una cantidad de algo: `un` es 'g' (gramos) o 'u' (medida casera o porción).
-export function porCantidad(x, cant, un) {
-  const f = x.g ? (un === 'g' ? cant : cant * x.g) / 100 : cant
-  return Object.fromEntries(['k', 'p', 'h', 'f'].map((c) => [c, Math.round((x[c] || 0) * f)]))
+// Calorías, proteína (p), carbohidrato (h) y grasa (f) de unos gramos. Los valores de `x` son por cada 100 g.
+export function porGramos(x, gramos) {
+  return Object.fromEntries(['k', 'p', 'h', 'f'].map((c) => [c, Math.round(((x[c] || 0) * gramos) / 100)]))
+}
+
+// Pasa a "por cada 100 g" una comida cuyos valores son de una porción de x.g gramos.
+export const cadaCien = (x) => ({ ...x, ...Object.fromEntries(['k', 'p', 'h', 'f'].map((c) => [c, ((x[c] || 0) * 100) / x.g])) })
+
+// Medidas para anotar una comida: la suya, gramos (o ml) y las caseras. { clave: [nombre, plural, gramos] }
+export function medidasDe(x) {
+  const propia = { u: [x.med, x.meds, x.g], g: x.liquido ? ['ml', 'ml', 1] : ['gramos', 'gramos', 1] }
+  const caseras = MEDIDAS_COMIDA[x.liquido ? 'liquido' : 'solido']
+  // Lo que pesa muy poco para su tamaño no cabe en las medidas comunes.
+  const usar = /paquete|Crispetas|Platanitos|Cereal/.test(x.n) ? { puno: caseras.puno } : caseras
+  for (const [k, m] of Object.entries(usar)) if (m && m[0] !== x.med) propia[k] = [m[0], m[1], x.otras?.[k] || m[2]]
+  return propia
 }
 
 // Une lo anotado en una comida en un solo registro, o null si quedó vacía.
@@ -303,12 +318,9 @@ export function medida(a, g) {
 }
 
 // Lista de compras: suma los ingredientes de los días dados, en peso para comprar.
-export function compras(menu, desde = '') {
+export function compras(menu, personas = 1) {
   const t = {}
-  for (const [dia, comidas] of Object.entries(menu)) {
-    if (dia < desde) continue
-    for (const c of comidas) for (const i of c.items) t[i.a] = (t[i.a] || 0) + i.g
-  }
+  for (const c of Object.values(menu).flat()) for (const i of c.items) t[i.a] = (t[i.a] || 0) + i.g * personas
   const grupos = {}
   for (const [a, g] of Object.entries(t)) {
     const al = ALIMENTOS[a]
@@ -321,7 +333,7 @@ export function compras(menu, desde = '') {
 }
 const contar = (n, que) => `${n} ${n === 1 ? que : que === 'lata' ? 'latas' : 'unidades'}`
 function peso(g, liquido) {
-  if (g >= 1000) return `${(Math.ceil(g / 100) / 10).toLocaleString('es-CO')} ${liquido ? 'litros' : 'kg'}`
+  if (g >= 1000) return `${(Math.ceil(g / 100) / 10).toLocaleString('es-CO')} ${liquido ? (g <= 1000 ? 'litro' : 'litros') : 'kg'}`
   return `${Math.ceil(g / 10) * 10} ${liquido ? 'ml' : 'g'}`
 }
 

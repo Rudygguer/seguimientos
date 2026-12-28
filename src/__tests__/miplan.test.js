@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ALIMENTOS, OTRAS, PLATOS, REPARTO } from '../../public/miplan/comidas.js'
 import { contraste, dificiles, TEMAS, variables } from '../../public/miplan/apariencia.js'
 import { CUERPO } from '../../public/miplan/cuerpo.js'
-import { CARDIO, CUIDADOS, EJERCICIOS, EQUIPO, MUSCULOS, musculosDe, PATRONES, videosDe } from '../../public/miplan/ejercicios.js'
+import { ACTIVIDADES, CARDIO, CUIDADOS, EJERCICIOS, EQUIPO, MUSCULOS, musculosDe, PATRONES, videosDe } from '../../public/miplan/ejercicios.js'
 import * as L from '../../public/miplan/logica.js'
 import { empacar, leer, matriz, Reunir } from '../../public/miplan/qr.js'
 
@@ -215,11 +215,33 @@ describe('videos', () => {
 })
 
 describe('anotar comida y medidas', () => {
-  it('calcula por medida casera, por gramos y por porción', () => {
-    const arroz = { k: 130, p: 2.5, g: 120 }
-    expect(L.porCantidad(arroz, 1.5, 'u')).toEqual({ k: 234, p: 5, h: 0, f: 0 })
-    expect(L.porCantidad(arroz, 100, 'g')).toEqual({ k: 130, p: 3, h: 0, f: 0 })
-    expect(L.porCantidad({ k: 250 }, 2, 'u')).toEqual({ k: 500, p: 0, h: 0, f: 0 })
+  it('calcula por gramos y por cualquier medida', () => {
+    expect(L.porGramos({ k: 130, p: 2.5 }, 180)).toEqual({ k: 234, p: 5, h: 0, f: 0 })
+    const emp = L.cadaCien({ ...OTRAS.find((x) => x.n === 'Empanada de carne'), med: 'porción', meds: 'porciones' })
+    const m = L.medidasDe(emp)
+    expect(L.porGramos(emp, 2 * m.u[2]).k).toBe(500)
+    expect(Object.keys(m)).toEqual(expect.arrayContaining(['u', 'g', 'cda', 'poc', 'pm']))
+    const gas = L.medidasDe({ ...OTRAS.find((x) => x.n.startsWith('Gaseosa (')), med: 'porción', meds: 'porciones' })
+    expect(gas.g[0]).toBe('ml')
+    expect(gas.vaso[2]).toBe(200)
+    expect(Object.keys(L.medidasDe({ ...OTRAS.find((x) => x.n.startsWith('Crispetas de')), med: 'porción' }))).toEqual(['u', 'g', 'puno'])
+  })
+  it('todas las comidas tienen un peso creíble', () => {
+    for (const x of OTRAS) {
+      expect(x.g, x.n).toBeGreaterThan(0)
+      expect((x.k * 100) / x.g, x.n).toBeLessThanOrEqual(900)
+    }
+  })
+  it('estima el gasto de otras actividades', () => {
+    expect(L.gastoActividad(6, 80, 30)).toBe(200)
+    for (const x of ACTIVIDADES) expect(1 < x.met.suave && x.met.suave < x.met.normal && x.met.normal < x.met.fuerte, x.n).toBe(true)
+    expect(L.buscar(ACTIVIDADES, 'caminadora electrica')[0].n).toBe('Caminadora eléctrica')
+    expect(L.buscar(ACTIVIDADES, 'natación')[0].n).toBe('Nadar')
+  })
+  it('la lista de compras crece con las personas', () => {
+    const m = L.menuSemana(LUN, p(), 1500)
+    const huevos = (n) => parseInt(Object.values(L.compras(m, n)).flat().find((x) => x.a === 'huevo').cuanto)
+    expect(huevos(2)).toBe(huevos(1) * 2)
   })
   it('junta varias cosas en una comida', () => {
     const l = [{ n: 'Arroz', k: 100, p: 2, h: 22, f: 1 }, { n: 'Pollo', k: 165, p: 31 }]

@@ -111,6 +111,18 @@ export const TRABAJA = {
   nadar: 'upper-back deltoids | chest triceps abs quadriceps', agua: 'quadriceps gluteal | calves hamstring abs', escaleras: 'quadriceps gluteal | calves hamstring',
   lazo: 'calves | quadriceps deltoids forearm', baile: 'quadriceps calves | gluteal abs', marcha: 'quadriceps | calves abs gluteal',
 }
+// Para "Agregar otro ejercicio": [nombre, esfuerzo suave, normal y fuerte (MET, aproximados), otras palabras para encontrarlo]
+export const ACTIVIDADES = [
+  ['Caminar', 2.8, 3.5, 4.8, 'caminata paseo'], ['Caminadora eléctrica', 2.8, 3.8, 5.3, 'trotadora banda cinta caminar maquina'], ['Trotar o correr', 6, 8.3, 10.5, 'running carrera trote'],
+  ['Nadar', 4.5, 6, 9, 'natacion piscina'], ['Aeróbicos en el agua', 3.5, 5.3, 7, 'acuaticos hidro piscina'], ['Bicicleta', 4, 6.8, 10, 'cicla ciclismo montar'], ['Bicicleta estática', 4, 6.8, 8.8, 'cicla spinning maquina'], ['Spinning', 6, 8.5, 10, 'clase cicla'],
+  ['Elíptica', 4, 5, 7, 'maquina'], ['Escaladora', 4, 6.5, 9, 'maquina escaleras'], ['Máquina de remo', 3.5, 5, 8.5, 'remar'], ['Subir escaleras', 4, 6, 8.8, 'gradas'],
+  ['Bailar', 3.5, 5, 7, 'baile rumba zumba salsa'], ['Aeróbicos', 5, 6.5, 7.5, 'step clase'], ['Pesas o gimnasio', 3.5, 5, 6, 'fuerza maquinas gym'], ['Ejercicio en casa', 3, 4.5, 7, 'video rutina hiit funcional crossfit'], ['Saltar lazo', 8, 10, 12, 'cuerda'],
+  ['Yoga', 2.3, 3, 4, 'estiramiento'], ['Pilates', 2.5, 3, 4, ''], ['Senderismo', 4.5, 6, 7.8, 'montaña caminata ecologica'], ['Patinar', 5, 7, 9.5, 'patines patinaje'],
+  ['Fútbol', 5, 7, 9, 'micro banquitas partido'], ['Baloncesto', 4.5, 6.5, 8, 'basquet'], ['Voleibol', 3, 4, 6, 'voley'], ['Tenis o pádel', 4.5, 6, 8, 'padel raqueta'], ['Boxeo o artes marciales', 5, 7.5, 10, 'karate taekwondo'],
+  ['Oficio de la casa', 2.5, 3.3, 4, 'aseo limpiar barrer trapear jardin'],
+].map(([n, suave, normal, fuerte, alias]) => ({ n, met: { suave, normal, fuerte }, alias }))
+export const OTRA_ACTIVIDAD = { suave: 3, normal: 4.5, fuerte: 7 }
+
 // Los videos se buscan en YouTube por nombre. Aquí van los que se encuentran mejor con otras palabras.
 const VIDEO = {
   sentsilla: 'sentadilla con silla sentarse y pararse', copa: 'sentadilla goblet con mancuerna', subidas: 'step up escalón', bulgara: 'sentadilla búlgara', piernarecta: 'elevación de pierna recta acostado cuádriceps',

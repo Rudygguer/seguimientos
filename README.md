@@ -73,8 +73,8 @@ Página aparte en `public/trabajo/` (sin dependencias) para llevar las horas del
 Página aparte en `public/miplan/` (sin dependencias) con menú y rutina a la medida para bajar de peso, pensada para el celular. Cada persona la usa en su propio celular.
 
 - **Meta y ritmo:** la persona elige cuánto quiere bajar por semana y la app dice si es saludable, exigente, riesgoso o imposible. El plan nunca pasa de 1 kg ni del 1 % del peso por semana, ni baja de 1200 calorías (mujer) o 1500 (hombre). En embarazo, lactancia, antecedente de trastorno alimentario o bajo peso solo propone mantener.
-- **Menú:** platos colombianos con porciones calculadas, platos sugeridos, registro de lo que se comió con su cantidad (medida casera o gramos), código de barras (Open Food Facts) y lista de compras. Las calorías del día y los nutrientes quedan siempre a la vista. Dos celulares con los mismos gustos reciben los mismos platos con porciones distintas.
-- **Rutina:** según días, tiempo, equipo, nivel y partes que cuidar. Sube con las semanas cumplidas. Cada ejercicio muestra en una figura los músculos que trabaja y un enlace a videos de YouTube.
+- **Menú:** platos colombianos con porciones calculadas, platos sugeridos, registro de lo que se comió con su cantidad (medida casera o gramos), código de barras (Open Food Facts) y lista de compras por personas en su propia pestaña. Las calorías del día y los nutrientes quedan siempre a la vista. Dos celulares con los mismos gustos reciben los mismos platos con porciones distintas.
+- **Rutina:** según días, tiempo, equipo, nivel y partes que cuidar. Sube con las semanas cumplidas. Cada ejercicio muestra en una figura los músculos que trabaja y un enlace a videos de YouTube. También se anotan otras actividades (nadar, caminadora…) con su gasto aproximado, que no se suma a las calorías del día.
 - **Revisión:** peso, cintura, brazos y piernas, con un maniquí que enseña dónde medir.
 - **Colores y fondo:** temas, colores a gusto e imagen de fondo (no van en la copia de seguridad).
 - **Ajuste cada dos semanas:** compara el peso real con el esperado y propone un ajuste de calorías.

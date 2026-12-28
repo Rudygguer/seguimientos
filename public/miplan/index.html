@@ -56,8 +56,8 @@
   .error { color:var(--mal); font-weight:600; }
   .cifra dt { color:var(--mut); font-size:.9rem; } .cifra dd { margin:0; font-size:1.35rem; font-weight:700; } dl { margin:0; }
   nav { position:fixed; inset:auto 0 0; background:var(--panel); border-top:1px solid var(--linea); padding-bottom:env(safe-area-inset-bottom); z-index:2; }
-  nav div { max-width:620px; margin:0 auto; display:grid; grid-template-columns:repeat(5,1fr); }
-  nav button { border:0; border-radius:0; background:none; flex-direction:column; gap:0; padding:8px 0; font-size:.8rem; color:var(--mut); min-height:60px; }
+  nav div { max-width:620px; margin:0 auto; display:grid; grid-template-columns:repeat(6,1fr); }
+  nav button { border:0; border-radius:0; background:none; flex-direction:column; gap:0; padding:8px 0; font-size:.75rem; color:var(--mut); min-height:60px; }
   nav svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   nav [aria-current] { color:var(--enlace); font-weight:700; }
   dialog { border:0; border-radius:20px; background:var(--panel); color:var(--txt); padding:18px; width:min(560px,calc(100vw - 24px)); max-height:calc(100dvh - 40px); }
@@ -91,6 +91,8 @@
   .aros { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; text-align:center; } .aros > div { display:grid; justify-items:center; } .aros svg { width:min(92px,100%); } .aros b { font-size:.9rem; }
   .aros circle { fill:none; stroke-width:10; } .pista { stroke:var(--suave); } .aro { stroke-linecap:round; transform:rotate(-90deg); transform-origin:50% 50%; } .aros text { font-size:20px; font-weight:750; fill:var(--txt); }
   #mas { position:fixed; right:max(16px,calc(50vw - 294px)); bottom:calc(76px + env(safe-area-inset-bottom)); z-index:2; width:60px; height:60px; padding:0; border-radius:50%; font-size:2rem; line-height:1; box-shadow:0 4px 14px #0005; }
+  .medidas { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .medidas .chip { padding:4px 8px; font-size:.92rem; }
+  .chip small { white-space:nowrap; opacity:.8; font-weight:400; } .lista-c { gap:4px; } .linea-check:has(:checked) span { text-decoration:line-through; color:var(--mut); }
 </style>
 </head>
 <body>
@@ -98,7 +100,7 @@
 <header><h1 id="titulo">Mi plan</h1><button id="colores" aria-label="Colores y fondo">🎨 <span class="largo">Colores</span></button><a class="enlace" href="https://rudygguer.github.io/">🏠 Mis apps</a></header>
 <main id="main"><noscript>Esta app necesita JavaScript.</noscript></main>
 <nav id="nav" hidden aria-label="Pantallas"><div></div></nav>
-<button id="mas" class="fuerte" data-act="mas" aria-label="Anotar comida o peso" hidden>+</button>
+<button id="mas" class="fuerte" data-act="mas" aria-label="Anotar comida, ejercicio o peso" hidden>+</button>
 <dialog id="dlg"><div></div></dialog>
 <dialog id="dlgColores" aria-label="Colores y fondo"></dialog>
 <div id="figuras" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"></div>

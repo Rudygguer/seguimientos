@@ -2,7 +2,7 @@
 import { iniciarApariencia } from './apariencia.js'
 import { ALIMENTOS, CONSEJOS, MOMENTOS, nutrientes, OTRAS } from './comidas.js'
 import { CUERPO } from './cuerpo.js'
-import { CUIDADOS, EQUIPO, MUSCULOS, musculosDe, PATRONES, videosDe } from './ejercicios.js'
+import { ACTIVIDADES, OTRA_ACTIVIDAD, CUIDADOS, EQUIPO, MUSCULOS, musculosDe, PATRONES, videosDe } from './ejercicios.js'
 import * as L from './logica.js'
 
 const LLAVE = 'miplan-v1'
@@ -39,7 +39,7 @@ function guardar() {
   }
 }
 
-const ui = { tab: 'hoy', dia: hoy(), semana: L.lunes(hoy()), diaMenu: hoy(), abiertos: new Set(), form: null, paso: 0 }
+const ui = { tab: 'hoy', dia: hoy(), semana: L.lunes(hoy()), diaMenu: hoy(), compra: 'siete', abiertos: new Set(), form: null, paso: 0 }
 
 const peso = (k = hoy()) => L.pesoActual(E.pesos, k) ?? E.pesoInicial
 const plan = () => L.calcularPlan(E.perfil, peso(), E.ajuste)
@@ -59,6 +59,7 @@ function avisar(t) {
 const ICONOS = {
   hoy: ['Hoy', '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'],
   comida: ['Comida', '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-4 5-4 9h4"/>'],
+  compras: ['Compras', '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l3 12h11l2-8H6"/>'],
   ejercicio: ['Ejercicio', '<path d="M8 12h8M5 7v10M2 10v4M19 7v10M22 10v4"/>'],
   progreso: ['Progreso', '<path d="M3 4v16h18M7 9l4 5 3-3 6 6"/>'],
   ajustes: ['Ajustes', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>'],
@@ -170,6 +171,7 @@ function verHoy() {
     ${r ? `<p>${r.tipo === 'cardio' ? `Cardio: ${r.nombre}` : `Fuerza: ${r.lista.length} ejercicios`}, ${r.minutos} minutos</p>
     <div class="fila"><button class="${d.fin ? '' : 'fuerte'}" data-act="fin">${d.fin ? '✓ Rutina cumplida' : 'Ya la hice'}</button><button class="plano" data-act="verRutina" data-v="${L.diaSemana(k)}">Ver rutina</button></div>`
       : '<p>Día de descanso. Descansar también hace parte del plan.</p>'}
+    ${listaEj([k])}<button data-act="otroEj">+ Agregar otro ejercicio</button>
   </section>
   <section class="panel dos">
     <div><h2>Agua</h2><p>${d.agua || 0} de 8 vasos</p><div class="fila"><button data-act="agua" data-v="-1" aria-label="Quitar un vaso" ${d.agua ? '' : 'disabled'}>−</button><button data-act="agua" data-v="1" aria-label="Sumar un vaso">+</button></div></div>
@@ -195,8 +197,6 @@ function verComida() {
   if (!m[ui.diaMenu]) ui.diaMenu = ui.semana
   const cs = m[ui.diaMenu]
   const actual = L.lunes(hoy())
-  const lista = L.compras(m, ui.semana === actual ? hoy() : '')
-  const ticks = E.compras?.[ui.semana] || []
   return `${calorias(hoy())}
   <div class="fila">${chip('semana', actual, 'Esta semana', ui.semana === actual)}${chip('semana', L.sumar(actual, 7), 'Próxima semana', ui.semana !== actual)}</div>
   <section class="panel">
@@ -206,9 +206,43 @@ function verComida() {
     <div>${cs.map((c) => `<div class="item" style="grid-template-columns:minmax(0,1fr)"><div><span class="mut chico">${MOMENTOS[c.m]}, ${num(c.k)} calorías</span><br><b>${c.plato ? c.plato.n : 'Sin platos con lo que elegiste'}</b>
       ${c.plato ? `<details ${abierto(`m${c.m}`)}><summary>Cantidades y preparación</summary>${ingredientes(c)}</details><button class="plano" data-act="sugeridos" data-v="${ui.diaMenu}|${c.m}">Ver platos sugeridos</button>` : ''}</div></div>`).join('')}</div>
   </section>
-  <section class="panel"><h2>Lista de compras</h2><p class="mut chico">${ui.semana === actual ? 'De hoy al domingo' : 'Toda la semana'}, solo para tus porciones.</p>
-    ${Object.entries(lista).map(([g, xs]) => `<div><h3>${g}</h3>${xs.map((x) => `<label class="linea-check"><input type="checkbox" data-compra="${x.a}" ${ticks.includes(x.a) ? 'checked' : ''}><span class="crece">${x.n}: <b>${x.cuanto}</b></span></label>`).join('')}</div>`).join('')}
-    <button data-act="compartirLista">Compartir lista</button></section>`
+  <button data-act="tab" data-v="compras">🛒 Ver la lista de compras</button>`
+}
+
+// ---------- Compras ----------
+// El menú de los días que se van a comprar: los próximos 7, o la semana que viene de lunes a domingo.
+function menuCompras() {
+  const desde = ui.compra === 'prox' ? L.sumar(L.lunes(hoy()), 7) : hoy()
+  const m = { ...menu(L.lunes(desde)), ...menu(L.sumar(L.lunes(desde), 7)) }
+  return Object.fromEntries(Array.from({ length: 7 }, (_, i) => L.sumar(desde, i)).map((k) => [k, m[k]]))
+}
+const listaCompras = () => L.compras(menuCompras(), E.personas || 1)
+// Una marca dura 7 días: después, lo comprado ya se acabó.
+const comprado = (id) => {
+  const f = E.comprado?.[`${ui.compra}|${id}`]
+  return !!f && L.diasEntre(f, hoy()) < 7
+}
+function verCompras() {
+  const m = menuCompras()
+  const ks = Object.keys(m)
+  const lista = listaCompras()
+  const propias = E.propias || []
+  const ids = [...Object.values(lista).flat().map((x) => x.a), ...propias.map((n) => `+${n}`)]
+  const listos = ids.filter(comprado).length
+  const casilla = (id, t) => `<label class="linea-check"><input type="checkbox" data-compra="${esc(id)}" ${comprado(id) ? 'checked' : ''}><span class="crece">${t}</span></label>`
+  const enLista = new Set(ids)
+  const otras = Object.entries(ALIMENTOS).filter(([a, x]) => !enLista.has(a) && !E.perfil.noComo.includes(a) && !propias.includes(x.n))
+  const platos = [...new Set(Object.values(m).flat().filter((c) => c.plato).map((c) => c.plato.n))]
+  return `<div class="fila">${chip('compra', 'siete', 'Próximos 7 días', ui.compra === 'siete')}${chip('compra', 'prox', 'Próxima semana', ui.compra === 'prox')}</div>
+  <section class="panel"><h2>Para comer del ${corta(ks[0])} al ${corta(ks.at(-1))}</h2>
+    <label>¿Para cuántas personas?<select id="personas">${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${n === (E.personas || 1) ? 'selected' : ''}>${n === 1 ? 'Solo yo' : `${n} personas`}</option>`).join('')}</select>${(E.personas || 1) > 1 ? '<small>Calcula porciones iguales a las tuyas para todos. Si alguien come más, compra un poco más.</small>' : ''}</label>
+    <div class="barra"><i style="width:${ids.length ? (listos / ids.length) * 100 : 0}%"></i></div><p class="mut chico">${listos} de ${ids.length} listos. Marca lo que ya tienes en casa.</p></section>
+  ${Object.entries(lista).map(([g, xs]) => `<section class="panel lista-c"><h2>${g}</h2><div>${xs.map((x) => casilla(x.a, `${x.n}: <b>${x.cuanto}</b>`)).join('')}</div></section>`).join('') || '<section class="panel"><p>No hay platos en tu menú con los alimentos que elegiste. Cámbialos en Ajustes.</p></section>'}
+  <section class="panel lista-c"><h2>Lo que tú agregues</h2>${propias.length ? `<div>${propias.map((n, i) => `<div class="fila"><div class="crece">${casilla(`+${n}`, esc(n))}</div><button class="plano" data-act="quitarPropia" data-v="${i}" aria-label="Quitar ${esc(n)}">Quitar</button></div>`).join('')}</div>` : ''}
+    <div class="fila"><input id="propia" class="crece" maxlength="50" autocomplete="off" placeholder="Café, sal, jabón…" aria-label="Agregar a la lista" style="width:auto"><button data-act="agregarPropia">Agregar</button></div></section>
+  ${otras.length ? `<section class="panel"><h2>También puedes comer</h2><p class="mut chico">Van bien con tu plan y no están en el menú de esos días. Toca uno para sumarlo a la lista.</p><div class="chips">${otras.map(([a, x]) => `<button class="chip" data-act="sumarOtra" data-v="${a}">+ ${x.n}</button>`).join('')}</div></section>` : ''}
+  <section class="panel"><details ${abierto('pc')}><summary>Ver los platos de esos días</summary><ul>${platos.map((n) => `<li>${n}</li>`).join('')}</ul></details><p class="mut chico">Las cantidades son para comprar en crudo y son aproximadas. Si cambias un plato, la lista cambia.</p>
+    <div class="dos"><button data-act="compartirLista">Compartir lista</button><button data-act="desmarcar" ${listos ? '' : 'disabled'}>Desmarcar todo</button></div></section>`
 }
 
 // ---------- Ejercicio ----------
@@ -216,6 +250,7 @@ function verEjercicio() {
   const et = L.etapa(E)
   const dow = L.diaSemana(hoy())
   return `<section class="panel"><h2>Tu semana</h2><p class="chico mut">Llevas ${et.n} ${et.n === 1 ? 'semana cumplida' : 'semanas cumplidas'}. Cada una sube un poco las repeticiones, y cada cuatro cambian los ejercicios.</p></section>
+  <section class="panel"><h2>¿Hiciste otra cosa?</h2><p class="mut chico">Nadar, caminadora, bailar, un partido… Aquí salen los últimos 7 días.</p>${listaEj(ultimos7(), true)}<button class="fuerte" data-act="otroEj">+ Agregar otro ejercicio</button></section>
   ${E.perfil.salud.includes('condicion') || E.perfil.salud.includes('embarazo') ? '<div class="aviso exigente"><b>Antes de empezar</b>Pregúntale a tu médico si estos ejercicios te sirven.</div>' : ''}
   ${DIAS.map((n, i) => {
     const r = L.rutina(E.perfil, et, i, E.cambiosEj)
@@ -229,7 +264,13 @@ function verEjercicio() {
   <div class="aviso">Si sientes dolor en el pecho, mareo o dolor fuerte en una articulación, para y busca atención médica.</div>
   <button data-act="editar" data-v="2">Cambiar días, tiempo o equipo</button>`
 }
-const min = (n) => `${n} ${n === 1 ? 'minuto' : 'minutos'}`
+const ultimos7 = () => Array.from({ length: 7 }, (_, i) => L.sumar(hoy(), -i)).filter((k) => k >= E.inicio)
+// Lo que se hizo aparte de la rutina.
+function listaEj(ks, conDia) {
+  const t = ks.flatMap((k) => (E.dias[k]?.ej || []).map((x, i) => `<div class="item"><span></span><div class="fila"><span class="crece"><b>${esc(x.n)}</b><br><span class="mut chico">${conDia ? `${k === hoy() ? 'Hoy' : corta(k)}: ` : ''}${min(num(x.min))}, unas ${num(x.k)} calorías gastadas</span></span><button class="plano" data-act="quitarEj" data-v="${k}|${i}" aria-label="Quitar ${esc(x.n)}">Quitar</button></div></div>`)).join('')
+  return t && `<div>${t}</div>`
+}
+const min = (n) => `${n} ${Number(n) === 1 ? 'minuto' : 'minutos'}`
 const cardio = (r, i) => `<p><b>Repite ${r.vueltas} ${r.vueltas === 1 ? 'vez' : 'veces'}:</b> ${min(r.suave)} de ${r.cardio.suave} y ${min(r.fuerte)} de ${r.cardio.fuerte}.</p>${musculos(r.cardio.id)}<p class="chico mut">En la parte fuerte deberías poder decir frases cortas, pero no cantar.</p><div class="dos juntos"><a class="enlace" href="${videosDe(r.cardio)}" target="_blank" rel="noopener">▶ Ver videos</a><button data-act="cambiarEj" data-v="${i}-0">Cambiar actividad</button></div>`
 
 // ---------- Progreso ----------
@@ -237,7 +278,8 @@ function verProgreso() {
   const ks = Object.keys(E.pesos).sort()
   const pl = plan()
   const bajo = E.pesoInicial - peso()
-  const semana = Array.from({ length: 7 }, (_, i) => L.sumar(hoy(), -i)).filter((k) => k >= E.inicio)
+  const semana = ultimos7()
+  const extra = semana.flatMap((k) => E.dias[k]?.ej || [])
   const anot = semana.filter((k) => L.diaAnotado(E.dias[k], E.perfil)).length
   const rut = semana.filter((k) => E.dias[k]?.fin).length
   const tocaban = semana.filter((k) => E.perfil.dias.includes(L.diaSemana(k))).length
@@ -250,7 +292,7 @@ function verProgreso() {
   <section class="panel"><h2>Tu peso en kilos</h2>${ks.length > 1 ? grafica(ks) : '<p class="mut">Cuando anotes tu peso dos días verás aquí la gráfica.</p>'}
     ${ks.length ? `<details ${abierto('tp')}><summary>Ver todos los pesos</summary><table><tr><th>Fecha</th><th>Peso</th><th></th></tr>${[...ks].reverse().map((k) => `<tr><td>${corta(k)}</td><td>${num(E.pesos[k], 1)} kg</td><td><button class="plano" data-act="borrarPeso" data-v="${k}">Borrar</button></td></tr>`).join('')}</table></details>` : ''}</section>
   ${revision()}
-  <section class="panel"><h2>Tu semana</h2>${barrasSemana()}<h3>Últimos 7 días</h3><p>Comidas anotadas: <b>${anot} de ${semana.length} días</b></p><p>Rutinas cumplidas: <b>${rut} de ${tocaban}</b></p></section>
+  <section class="panel"><h2>Tu semana</h2>${barrasSemana()}<h3>Últimos 7 días</h3><p>Comidas anotadas: <b>${anot} de ${semana.length} días</b></p><p>Rutinas cumplidas: <b>${rut} de ${tocaban}</b></p>${extra.length ? `<p>Otros ejercicios: <b>${min(extra.reduce((s, x) => s + x.min, 0))}</b></p>` : ''}</section>
   ${medidas()}
   ${escalaImc()}`
 }
@@ -273,7 +315,7 @@ function revision() {
 function barrasSemana() {
   const obj = plan().objetivo
   const lun = L.lunes(hoy())
-  const dias = Array.from({ length: 7 }, (_, i) => ({ k: L.sumar(lun, i), t: L.totalDia(E.dias[L.sumar(lun, i)]).k, fin: E.dias[L.sumar(lun, i)]?.fin }))
+  const dias = Array.from({ length: 7 }, (_, i) => ({ k: L.sumar(lun, i), t: L.totalDia(E.dias[L.sumar(lun, i)]).k, fin: E.dias[L.sumar(lun, i)]?.fin || E.dias[L.sumar(lun, i)]?.ej?.length }))
   const W = 340, H = 170, base = 120, alto = 90
   const tope = Math.max(obj * 1.15, ...dias.map((d) => d.t))
   const y = (v) => base - (v / tope) * alto
@@ -282,7 +324,7 @@ function barrasSemana() {
     const a = Math.max(5, base - y(d.t))
     return `${d.t ? `<path d="M${x} ${base}v${-(a - 4)}q0 -4 4 -4h16q4 0 4 4v${a - 4}z" fill="var(--barra)"/><text x="${x + 12}" y="${base - a - 5}" text-anchor="middle">${num(d.t)}</text>` : ''}<text x="${x + 12}" y="${base + 18}" text-anchor="middle" ${d.k === hoy() ? 'style="fill:var(--txt);font-weight:700"' : ''}>${DIAS[i].slice(0, 2)}</text>${d.fin ? `<text x="${x + 12}" y="${base + 38}" text-anchor="middle" style="fill:var(--txt)">✓</text>` : ''}`
   }
-  return `<div class="graf"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${dias.filter((d) => d.t).map((d) => `${DIAS[L.diaSemana(d.k)]}: ${num(d.t)} calorías${d.fin ? ', rutina cumplida' : ''}`).join('. ') || 'Todavía no hay comidas anotadas esta semana'}"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--linea)"/>${dias.map(barra).join('')}<line x1="0" x2="${W}" y1="${y(obj)}" y2="${y(obj)}" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="6 4"/></svg></div><p class="mut chico">La línea punteada es tu límite: ${num(obj)} calorías. El ✓ es rutina cumplida.</p>`
+  return `<div class="graf"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${dias.filter((d) => d.t || d.fin).map((d) => `${DIAS[L.diaSemana(d.k)]}: ${num(d.t)} calorías${d.fin ? ', con ejercicio' : ''}`).join('. ') || 'Todavía no hay comidas anotadas esta semana'}"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--linea)"/>${dias.map(barra).join('')}<line x1="0" x2="${W}" y1="${y(obj)}" y2="${y(obj)}" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="6 4"/></svg></div><p class="mut chico">La línea punteada es tu límite: ${num(obj)} calorías. El ✓ es un día en que hiciste ejercicio.</p>`
 }
 
 function escalaImc() {
@@ -430,7 +472,7 @@ function pintarRitmo() {
 function guardarPerfil() {
   const { peso: kg, ...p } = leido()
   if (!E) {
-    E = { perfil: p, inicio: hoy(), pesoInicial: kg, pesos: { [hoy()]: kg }, medidas: {}, dias: {}, platos: {}, cambiosEj: {}, compras: {}, ajuste: 0, revision: null, copia: null }
+    E = { perfil: p, inicio: hoy(), pesoInicial: kg, pesos: { [hoy()]: kg }, medidas: {}, dias: {}, platos: {}, cambiosEj: {}, ajuste: 0, revision: null, copia: null }
     navigator.storage?.persist?.().catch(() => {})
   } else {
     if (p.ritmo !== E.perfil.ritmo || p.actividad !== E.perfil.actividad || p.dias.length !== E.perfil.dias.length || p.minutos !== E.perfil.minutos) E.revision = hoy()
@@ -486,9 +528,9 @@ function ponerLista(m, l) {
 // Todo lo que se puede anotar: platos de la app, alimentos sueltos y comidas de la calle.
 function catalogo(m) {
   const meta = m === 'x' ? 0 : menu(L.lunes(ui.dia))[ui.dia].find((c) => c.m === m)?.meta
-  const platos = m === 'x' ? [] : L.platosPara(m, []).map((x) => ({ n: x.n, ...L.porciones(x, meta), med: 'porción de tu plan', meds: 'porciones de tu plan' }))
-  const sueltos = Object.values(ALIMENTOS).map((a) => ({ n: a.n, k: a.k, p: a.p, h: a.c, f: a.g, g: a.medG, med: a.med, meds: a.meds }))
-  return [...sueltos, ...OTRAS.map((x) => ({ ...x, calle: true, med: 'porción', meds: 'porciones' })), ...platos].map((x, i) => ({ ...x, i }))
+  const platos = m === 'x' ? [] : L.platosPara(m, []).map((x) => ({ x, s: L.porciones(x, meta) })).map(({ x, s }) => L.cadaCien({ n: x.n, ...s, items: undefined, g: s.items.reduce((t, i) => t + i.g, 0), med: 'porción de tu plan', meds: 'porciones de tu plan' }))
+  const sueltos = Object.values(ALIMENTOS).map((a) => ({ n: a.n, k: a.k, p: a.p, h: a.c, f: a.g, g: a.medG, med: a.med, meds: a.meds, otras: a.otras, liquido: a === ALIMENTOS.leche }))
+  return [...sueltos, ...OTRAS.map((x) => L.cadaCien({ ...x, calle: true, med: 'porción', meds: 'porciones' })), ...platos].map((x, i) => ({ ...x, i }))
 }
 
 function ventanaOtra(m) {
@@ -500,21 +542,21 @@ function pintarComer() {
   const l = listaDe(m)
   ventana(`<div class="fila"><h2 class="crece">${m === 'x' ? 'Algo extra' : `${MOMENTOS[m]}: lo que comí`}</h2>${sel ? '' : `<button class="${l.length ? 'fuerte' : ''}" data-act="cerrar">${l.length ? 'Listo' : 'Cerrar'}</button>`}</div><div id="cuenta"></div>
     ${sel ? `<h3>${esc(sel.x.n)}</h3>${sel.x.web ? '<p class="mut chico">Dato de Open Food Facts, una base pública. Compáralo con la etiqueta si la tienes.</p>' : ''}
-      <label>¿Cuánto comiste?</label><div class="cantidad"><button data-act="cantMas" data-v="-1" aria-label="Menos">−</button><input id="cant" inputmode="decimal" autocomplete="off" aria-label="Cantidad" value="${esc(sel.cant)}"><button data-act="cantMas" data-v="1" aria-label="Más">+</button></div>
-      <label>Medida<select id="unidad"><option value="u" ${sel.un === 'u' ? 'selected' : ''}>${mayus(sel.x.med)}${sel.x.g ? ` (${num(sel.x.g)} g)` : ''}</option>${sel.x.g ? `<option value="g" ${sel.un === 'g' ? 'selected' : ''}>Gramos</option>` : ''}</select></label>
+      <div><h3>¿En qué medida?</h3><div class="chips medidas" style="margin-top:6px">${Object.entries(L.medidasDe(sel.x)).map(([k, [n, , g]]) => chip('unidad', k, `${mayus(n)}${k === 'g' ? '' : ` <small>${num(g)} ${sel.x.liquido ? 'ml' : 'g'}</small>`}`, sel.un === k)).join('')}</div></div>
+      <h3 id="cuantoTit"></h3><div class="cantidad"><button data-act="cantMas" data-v="-1" aria-label="Menos">−</button><input id="cant" inputmode="decimal" autocomplete="off" aria-label="Cantidad" value="${esc(sel.cant)}"><button data-act="cantMas" data-v="1" aria-label="Más">+</button></div>
       <p id="suma"></p><p class="error" role="alert"></p><div class="fila"><button data-act="elegirComida" data-v="">Volver</button><button class="fuerte crece" data-act="agregarComida">Agregar</button></div>`
     : `${l.length ? `<div class="lista">${l.map((x, i) => `<div class="fila"><span class="crece">${esc(x.n)}<br><span class="mut chico">${num(x.k)} calorías</span></span><button class="plano" data-act="quitarComida" data-v="${i}" aria-label="Quitar ${esc(x.n)}">Quitar</button></div>`).join('')}</div>` : ''}
       <label>${l.length ? '¿Qué más comiste?' : '¿Qué comiste?'}<input id="buscar" placeholder="Busca: arroz, huevo, empanada…" autocomplete="off" value="${esc(ui.comer.q)}"></label>
       <div class="lista" id="res" style="max-height:30dvh;overflow:auto"></div>
       <button data-act="codigo">Leer código de barras</button><a class="enlace" id="web" target="_blank" rel="noopener" hidden></a>
-      <details><summary>No está en la lista</summary><p class="mut chico">Mira las calorías en Google y escríbelas aquí, o toca lo que más se parezca:</p><div class="chips">${[['Algo pequeño', 150], ['Plato pequeño', 300], ['Plato normal', 550], ['Plato grande', 850]].map(([t, k]) => `<button data-act="estimar" data-v="${k}">${t}: ${k}</button>`).join('')}</div><div class="dos"><label>Qué fue<input id="libre" maxlength="60" autocomplete="off"></label><label>Calorías<input id="cal" inputmode="numeric" autocomplete="off"></label></div><p class="error" role="alert"></p><button data-act="otraLibre">Agregar</button></details>`}`)
+      <details><summary>No está en la lista</summary><p class="mut chico">Mira las calorías en Google y escríbelas aquí, o toca lo que más se parezca:</p><div class="chips">${[['Algo pequeño', 150], ['Plato pequeño', 300], ['Plato normal', 550], ['Plato grande', 850]].map(([t, k]) => `<button data-act="estimar" data-v="${k}">${t}: ${k}</button>`).join('')}</div><div class="dos"><label>Qué fue<input id="libre" maxlength="60" autocomplete="off"></label><label>Calorías<input id="cal" inputmode="numeric" autocomplete="off"></label></div><label>Gramos que comiste (opcional)<input id="calG" inputmode="decimal" autocomplete="off"><small>Si los pones, escribe arriba las calorías por cada 100 gramos, como salen en Google o en la etiqueta.</small></label><p class="error" role="alert"></p><button data-act="otraLibre">Agregar</button></details>`}`)
   sel ? pintarCuenta() : listaComida()
 }
 function listaComida() {
   ui.comer.q = $('#buscar').value
   const q = ui.comer.q.trim()
   const xs = L.buscar(ui.comer.cat, q)
-  $('#res').innerHTML = xs.map((x) => `<button data-act="elegirComida" data-v="${x.i}"><span>${x.n}</span><span>${num(x.g ? (x.k * x.g) / 100 : x.k)} cal</span></button>`).join('') || `<p class="mut">No encontré "${esc(q)}" en la lista.</p>`
+  $('#res').innerHTML = xs.map((x) => `<button data-act="elegirComida" data-v="${x.i}"><span>${x.n}</span><span>${num((x.k * x.g) / 100)} cal</span></button>`).join('') || `<p class="mut">No encontré "${esc(q)}" en la lista.</p>`
   $('#web').hidden = L.raices(q).length === 0
   $('#web').href = `https://www.google.com/search?q=${encodeURIComponent(`cuántas calorías tiene ${q}`)}`
   $('#web').textContent = `🌐 Ver calorías de "${q}" en Google`
@@ -524,20 +566,26 @@ function listaComida() {
 function cuenta() {
   const { x, cant, un } = ui.comer.sel
   const n = L.leerNumero(cant)
-  return n > 0 && n <= (un === 'g' ? 3000 : 30) ? { n, ...L.porCantidad(x, n, un) } : null
+  const g = n * L.medidasDe(x)[un][2]
+  return n > 0 && g <= 5000 ? { n, g, ...L.porGramos(x, g) } : null
 }
 function pintarCuenta() {
   const c = cuenta()
-  $('#suma').innerHTML = c ? `Suma <b>${num(c.k)} calorías</b>.` : ''
+  const { x, un } = ui.comer.sel
+  const u = x.liquido ? 'ml' : 'g'
+  $('#cuantoTit').textContent = un === 'g' ? `¿Cuántos ${x.liquido ? 'ml' : 'gramos'}?` : `¿Cuántos? (${L.medidasDe(x)[un][1]})`
+  $('#suma').innerHTML = c ? `Suma <b>${num(c.k)} calorías</b>${un === 'g' ? '' : ` (unos ${num(c.g)} ${u})`}.` : ''
   $('#cuenta').innerHTML = calorias(ui.dia, { mini: true, mas: c?.k || 0 })
 }
+// Al pasar a gramos se conserva lo que ya había; al pasar a otra medida se empieza en 1.
 function cambiarUnidad(un) {
   const s = ui.comer.sel
-  const n = L.leerNumero(s.cant)
-  if (n > 0) s.cant = frac(un === 'g' ? Math.round(n * s.x.g) : Math.round((n / s.x.g) * 100) / 100).replace(/\./g, '')
+  if (un === s.un) return
+  const c = cuenta()
+  s.cant = un === 'g' ? String(Math.round(c ? c.g : s.x.g)) : '1'
   s.un = un
-  $('#cant').value = s.cant
-  pintarCuenta()
+  pintarComer()
+  if (un === 'g') $('#cant').select()
 }
 const CAMPOS_WEB = 'product_name,brands,nutriments,serving_quantity'
 const COMER = {
@@ -552,12 +600,14 @@ const COMER = {
     $('#cant').value = s.cant
     pintarCuenta()
   },
+  unidad: (v) => cambiarUnidad(v),
   agregarComida() {
     const { m, sel } = ui.comer
     const c = cuenta()
     if (!c) return ($('.error', dlg).textContent = 'Escribe una cantidad válida, por ejemplo 1 o 1,5.')
-    const cant = sel.un === 'g' ? `${num(c.n)} g` : `${frac(c.n)} ${c.n > 1 ? sel.x.meds : sel.x.med}`
-    const nombre = sel.x.calle ? (c.n === 1 ? sel.x.n : `${sel.x.n} × ${frac(c.n)}`) : `${sel.x.n} (${cant})`
+    const [uno, varios] = L.medidasDe(sel.x)[sel.un]
+    const cant = sel.un === 'g' ? `${num(c.n)} ${sel.x.liquido ? 'ml' : 'g'}` : `${frac(c.n)} ${c.n > 1 ? varios : uno}`
+    const nombre = sel.x.calle && sel.un === 'u' ? (c.n === 1 ? sel.x.n : `${sel.x.n} × ${frac(c.n)}`) : `${sel.x.n} (${cant})`
     sumarComida(m, { n: nombre, k: c.k, p: c.p, h: c.h, f: c.f })
   },
   quitarComida(v) {
@@ -590,13 +640,19 @@ const COMER = {
   },
   estimar(v) {
     $('#cal').value = v
+    $('#calG').value = ''
     if (!$('#libre').value) $('#libre').value = ui.comer.q.trim()
   },
   otraLibre() {
     const n = $('#libre').value.trim()
     const k = L.leerNumero($('#cal').value)
     if (!n || !(k >= 0 && k <= 5000)) return ($('.error', dlg).textContent = 'Escribe qué fue y sus calorías (un número de 0 a 5000).')
-    sumarComida(ui.comer.m, { n, k: Math.round(k), ...nutrientes(k) })
+    const conG = $('#calG').value.trim() !== ''
+    const g = L.leerNumero($('#calG').value)
+    if (conG && !(g > 0 && g <= 5000)) return ($('.error', dlg).textContent = 'Los gramos deben ser un número entre 1 y 5000.')
+    if (conG && k > 900) return ($('.error', dlg).textContent = 'Ningún alimento pasa de 900 calorías por cada 100 gramos. Revisa el número.')
+    const total = conG ? (k * g) / 100 : k
+    sumarComida(ui.comer.m, { n: conG ? `${n} (${num(g)} g)` : n, k: Math.round(total), ...nutrientes(total) })
   },
 }
 // ---------- Código de barras ----------
@@ -833,7 +889,75 @@ function completar(e) {
   // Antes solo se guardaba la cintura.
   const { cintura = {}, ...resto } = e
   const medidas = Object.fromEntries(Object.entries(cintura).map(([k, v]) => [k, { cintura: v }]))
-  return { platos: {}, cambiosEj: {}, compras: {}, ajuste: 0, revision: null, copia: null, pesoInicial: Object.values(e.pesos)[0] || e.perfil.meta, medidas, ...resto }
+  return { platos: {}, cambiosEj: {}, ajuste: 0, revision: null, copia: null, pesoInicial: Object.values(e.pesos)[0] || e.perfil.meta, medidas, ...resto }
+}
+
+// ---------- Agregar otro ejercicio ----------
+const catalogoEj = ACTIVIDADES.map((x, i) => ({ ...x, i }))
+function pintarEj() {
+  const { x, min: m, nivel, k } = ui.ej
+  if (!x) {
+    ventana(`<div class="fila"><h2 class="crece">¿Qué ejercicio hiciste?</h2>${cerrar}</div><label>Busca o escribe otro<input id="buscarEj" autocomplete="off" maxlength="40" placeholder="Nadar, caminadora, bailar…" value="${esc(ui.ej.q)}"></label><div class="lista" id="resEj" style="max-height:46dvh;overflow:auto"></div>`)
+    return listaActividades()
+  }
+  const niveles = { suave: ['Suave', 'puedes conversar sin problema'], normal: ['Normal', 'puedes hablar, pero no cantar'], fuerte: ['Fuerte', 'solo te salen palabras sueltas'] }
+  ventana(`<h2>${esc(x.n)}</h2>
+    <h3>¿Cuántos minutos?</h3><div class="chips">${[15, 20, 30, 45, 60, 90].map((n) => chip('minEj', n, n, String(n) === m)).join('')}</div><input id="minEj" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Minutos" value="${esc(m)}">
+    <h3>¿Qué tan fuerte?</h3><div class="chips">${Object.entries(niveles).map(([c, [t]]) => chip('nivelEj', c, t, c === nivel)).join('')}</div><p class="mut chico">${niveles[nivel][0]}: ${niveles[nivel][1]}.</p>
+    <label>¿Qué día?<select id="diaEj">${ultimos7().concat(ultimos7().includes(k) ? [] : [k]).map((d) => `<option value="${d}" ${d === k ? 'selected' : ''}>${d === hoy() ? 'Hoy' : mayus(larga(d))}</option>`).join('')}</select></label>
+    <p id="gastoEj" role="status"></p><p class="mut chico">Es aproximado. No se suma a lo que puedes comer: así avanzas mejor, y el ajuste de cada dos semanas ya tiene en cuenta lo que te mueves.</p><p class="error" role="alert"></p>
+    <div class="fila"><button data-act="elegirEj" data-v="">Volver</button><button class="fuerte crece" data-act="guardarEj">Agregar</button></div>`)
+  pintarGasto()
+}
+function listaActividades() {
+  const q = $('#buscarEj').value
+  ui.ej.q = q
+  const xs = L.buscar(catalogoEj, q)
+  $('#resEj').innerHTML = xs.map((x) => `<button data-act="elegirEj" data-v="${x.i}"><span>${x.n}</span></button>`).join('') + (q.trim() ? `<button data-act="elegirEj" data-v="otro"><span>+ Agregar "${esc(q.trim())}"</span></button>` : '')
+}
+const minutosEj = () => {
+  const n = L.leerNumero(ui.ej.min)
+  return n >= 1 && n <= 600 ? Math.round(n) : 0
+}
+const gastoEj = () => L.gastoActividad(ui.ej.x.met[ui.ej.nivel], peso(), minutosEj())
+function pintarGasto() {
+  $('#gastoEj').innerHTML = minutosEj() ? `Gastaste unas <b>${num(gastoEj())} calorías</b>.` : ''
+}
+const EJ = {
+  otroEj() {
+    ui.ej = { q: '', x: null, min: '30', nivel: 'normal', k: ui.dia }
+    pintarEj()
+  },
+  elegirEj(v) {
+    ui.ej.x = v === '' ? null : v === 'otro' ? { n: mayus(ui.ej.q.trim()), met: OTRA_ACTIVIDAD } : catalogoEj[v]
+    pintarEj()
+  },
+  minEj(v) {
+    ui.ej.min = v
+    pintarEj()
+  },
+  nivelEj(v) {
+    ui.ej.nivel = v
+    pintarEj()
+  },
+  guardarEj() {
+    const { x, k } = ui.ej
+    if (!minutosEj()) return ($('.error', dlg).textContent = 'Escribe los minutos, entre 1 y 600.')
+    const d = (E.dias[k] ||= {})
+    ;(d.ej ||= []).push({ n: x.n, min: minutosEj(), k: gastoEj() })
+    guardar()
+    dlg.close()
+    pintar()
+    avisar(`¡Bien! ${x.n} quedó anotado.`)
+  },
+}
+
+function agregarPropia(t) {
+  const n = t.trim()
+  if (!n) return false
+  E.propias ||= []
+  if (!E.propias.includes(n)) E.propias.push(n)
+  avisar(`Agregado a la lista: ${n}`)
 }
 
 // ---------- Acciones ----------
@@ -855,6 +979,10 @@ const ACC = {
       d.c[m] = { n: c.plato.n, k: c.k, p: c.p, h: c.h, f: c.f }
     }
   },
+  quitarEj(v) {
+    const [k, i] = v.split('|')
+    E.dias[k].ej.splice(Number(i), 1)
+  },
   quitarExtra: (v) => void dia().x.splice(Number(v), 1),
   fin() {
     const d = dia()
@@ -873,6 +1001,11 @@ const ACC = {
     ui.diaMenu = v === L.lunes(hoy()) ? hoy() : v
   },
   diaMenu: (v) => void (ui.diaMenu = v),
+  compra: (v) => void (ui.compra = v),
+  desmarcar: () => void (E.comprado = {}),
+  quitarPropia: (v) => void E.propias.splice(Number(v), 1),
+  sumarOtra: (a) => agregarPropia(ALIMENTOS[a].n),
+  agregarPropia: () => agregarPropia($('#propia').value),
   ponerPlato(v) {
     const [k, m, id] = v.split('|')
     E.platos[`${k}${m}`] = id
@@ -940,10 +1073,11 @@ const ABRIR = {
   sugeridos: ventanaPlato,
   mas() {
     const cs = menu(L.lunes(ui.dia))[ui.dia]
-    ventana(`<div class="fila"><h2 class="crece">¿Qué vas a anotar?</h2>${cerrar}</div><div class="lista">${cs.map((c) => `<button data-act="otra" data-v="${c.m}"><span>${MOMENTOS[c.m]}</span><span>${E.dias[ui.dia]?.c?.[c.m] ? '✓ anotado' : ''}</span></button>`).join('')}<button data-act="otra" data-v="x"><span>Algo extra</span><span></span></button><button data-act="pesar"><span>Mi peso</span><span></span></button></div>`)
+    ventana(`<div class="fila"><h2 class="crece">¿Qué vas a anotar?</h2>${cerrar}</div><div class="lista">${cs.map((c) => `<button data-act="otra" data-v="${c.m}"><span>${MOMENTOS[c.m]}</span><span>${E.dias[ui.dia]?.c?.[c.m] ? '✓ anotado' : ''}</span></button>`).join('')}<button data-act="otra" data-v="x"><span>Algo extra</span><span></span></button><button data-act="otroEj"><span>Un ejercicio</span><span></span></button><button data-act="pesar"><span>Mi peso</span><span></span></button></div>`)
   },
   otra: ventanaOtra,
   ...COMER,
+  ...EJ,
   pesar: () => pedirNumero('Tu peso de hoy (kg)', 'Mejor en la mañana, antes de desayunar. Que suba o baje un poco de un día a otro es normal.', E.pesos[hoy()] ? String(E.pesos[hoy()]).replace('.', ',') : '', 35, 300, (n) => {
     const antes = peso()
     E.pesos[hoy()] = n
@@ -957,8 +1091,9 @@ const ABRIR = {
   leerQr,
   restaurar,
   async compartirLista() {
-    const m = menu(ui.semana)
-    const text = Object.entries(L.compras(m, ui.semana === L.lunes(hoy()) ? hoy() : '')).map(([g, xs]) => `${g}\n${xs.map((x) => `- ${x.n}: ${x.cuanto}`).join('\n')}`).join('\n\n')
+    const lista = listaCompras()
+    if (E.propias?.length) lista['Otras cosas'] = E.propias.map((n) => ({ n }))
+    const text = Object.entries(lista).map(([g, xs]) => `${g}\n${xs.map((x) => `- ${x.n}${x.cuanto ? `: ${x.cuanto}` : ''}`).join('\n')}`).join('\n\n')
     await compartir({ text }, async () => {
       try {
         await navigator.clipboard.writeText(text)
@@ -991,18 +1126,30 @@ document.addEventListener('input', (ev) => {
   } else if (t.id === 'cant') {
     ui.comer.sel.cant = t.value
     pintarCuenta()
-  } else if (t.id === 'unidad') {
-    cambiarUnidad(t.value)
+  } else if (t.id === 'personas') {
+    E.personas = Number(t.value)
+    guardar()
+    pintar()
+  } else if (t.id === 'buscarEj') {
+    listaActividades()
+  } else if (t.id === 'minEj') {
+    ui.ej.min = t.value
+    document.querySelectorAll('[data-act=minEj]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === t.value))
+    pintarGasto()
+  } else if (t.id === 'diaEj') {
+    ui.ej.k = t.value
   } else if (t.id === 'buscar') {
     listaComida()
   } else if (t.dataset.salud) {
     ui.form.salud = t.checked ? [...ui.form.salud, t.dataset.salud] : ui.form.salud.filter((x) => x !== t.dataset.salud)
   } else if (t.dataset.compra) {
-    const l = E.compras[ui.semana] || []
-    // Solo se recuerdan las marcas de la semana que se está viendo y las posteriores.
-    E.compras = Object.fromEntries(Object.entries(E.compras).filter(([k]) => k >= L.lunes(hoy())))
-    E.compras[ui.semana] = t.checked ? [...l, t.dataset.compra] : l.filter((x) => x !== t.dataset.compra)
+    const id = `${ui.compra}|${t.dataset.compra}`
+    // De paso se borran las marcas que ya vencieron.
+    E.comprado = Object.fromEntries(Object.entries(E.comprado || {}).filter(([k, f]) => k !== id && L.diasEntre(f, hoy()) < 7))
+    if (t.checked) E.comprado[id] = hoy()
     guardar()
+    pintar()
+    ;[...document.querySelectorAll('[data-compra]')].find((x) => x.dataset.compra === t.dataset.compra)?.focus({ preventScroll: true })
   }
 })
 document.addEventListener('toggle', (ev) => {
@@ -1032,7 +1179,7 @@ function senalar(ev) {
 }
 
 // ---------- Pintar ----------
-const VER = { hoy: verHoy, comida: verComida, ejercicio: verEjercicio, progreso: verProgreso, ajustes: verAjustes }
+const VER = { hoy: verHoy, comida: verComida, compras: verCompras, ejercicio: verEjercicio, progreso: verProgreso, ajustes: verAjustes }
 function pintar() {
   $('#main').innerHTML = ui.form ? verForm() : VER[ui.tab]()
   $('#titulo').textContent = ui.form ? 'Mi plan' : ui.tab === 'hoy' ? (E.perfil.nombre ? `Hola, ${E.perfil.nombre}` : 'Mi plan') : ICONOS[ui.tab][0]
