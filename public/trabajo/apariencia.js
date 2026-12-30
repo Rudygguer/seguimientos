@@ -24,7 +24,9 @@ export const TEMAS = {
   Claro: { fondo: '#e9eef5', panel: '#ffffff', panel2: '#e1e9f4', linea: '#b9c7db', txt: '#15233a', mut: '#4d5f7c', oro: '#2f6fc4', trabajo: '#1b7048', break: '#8f5400', issue: '#b3261e', fuera: '#55647d' },
 }
 
-const ORIGINAL = { colores: TEMAS.Azul, atenuar: 50, transparencia: 15, imagen: null }
+export const MAX_TEMAS = 4
+// temas: los que guarda la persona, [{ nombre, colores }].
+const ORIGINAL = { colores: TEMAS.Azul, temas: [], atenuar: 50, transparencia: 15, imagen: null }
 const LLAVE = 'trabajo-apariencia'
 
 // ---------- Contraste ----------
@@ -40,6 +42,8 @@ export function contraste(a, b) {
   const [x, y] = [luz(a), luz(b)].sort((p, q) => q - p)
   return (x + 0.05) / (y + 0.05)
 }
+
+export const mismosColores = (a, b) => Object.keys(COLORES).every((k) => a[k] === b[k])
 
 const encima = (hex) => (contraste(hex, '#0d1524') >= contraste(hex, '#ffffff') ? '#0d1524' : '#ffffff')
 
@@ -132,6 +136,54 @@ export function iniciarApariencia(el, boton) {
   ap = leer()
   aplicar()
 
+  function muestra(nombre, t, puesto) {
+    const b = boton((puesto ? '✓ ' : '') + nombre, () => { guardar({ colores: t }); pintar() })
+    b.style.cssText = `background:${t.panel};color:${t.txt};border-color:${t.oro}`
+    b.setAttribute('aria-pressed', puesto)
+    return b
+  }
+
+  // Pide el nombre ahí mismo, para guardar un tema nuevo o renombrar uno.
+  function pedirNombre(lugar, valor, guardarNombre) {
+    const nombre = el('input', { type: 'text', required: true, maxLength: 20, value: valor, placeholder: 'Ejemplo: Noche' })
+    lugar.replaceChildren(el('form', {
+      onsubmit(ev) {
+        ev.preventDefault()
+        if (!nombre.value.trim()) return nombre.focus()
+        guardarNombre(nombre.value.trim())
+        pintar()
+      },
+    }, el('label', {}, 'Nombre del tema', nombre),
+    el('div', { className: 'temas' }, el('button', { type: 'submit', className: 'fuerte mini' }, 'Guardar'), boton('Cancelar', () => pintar(), 'mini'))))
+    nombre.focus()
+  }
+
+  function misTemas() {
+    const cambiarTema = (i, cambios) => guardar({ temas: ap.temas.map((t, j) => (j === i ? { ...t, ...cambios } : t)) })
+    const filas = ap.temas.map((t, i) => {
+      const colores = { ...ORIGINAL.colores, ...t.colores }
+      const puesto = mismosColores(colores, ap.colores)
+      const fila = el('div', { className: 'mio' }, muestra(t.nombre, colores, puesto), el('div', { className: 'temas' },
+        !puesto && boton('Reemplazar', () => {
+          if (!confirm(`¿Cambiar los colores de "${t.nombre}" por los que ves ahora?`)) return
+          cambiarTema(i, { colores: ap.colores })
+          pintar()
+        }, 'mini'),
+        boton('Renombrar', () => pedirNombre(fila, t.nombre, (nombre) => cambiarTema(i, { nombre })), 'mini'),
+        boton('Borrar', () => {
+          if (!confirm(`¿Borrar el tema "${t.nombre}"?`)) return
+          guardar({ temas: ap.temas.filter((_, j) => j !== i) })
+          pintar()
+        }, 'mini')))
+      return fila
+    })
+    const libres = MAX_TEMAS - ap.temas.length
+    const nuevo = el('div', {}, libres > 0
+      ? boton('Guardar colores actuales', () => pedirNombre(nuevo, '', (nombre) => guardar({ temas: [...ap.temas, { nombre, colores: ap.colores }] })))
+      : el('p', { className: 'mut' }, 'Ya usaste los 4 espacios. Borra o reemplaza uno para guardar otro.'))
+    return [...filas, nuevo]
+  }
+
   function pintar(error = '') {
     const aviso = el('p', { className: 'error', role: 'status' })
     const avisar = () => {
@@ -140,7 +192,7 @@ export function iniciarApariencia(el, boton) {
     }
     const color = (k) => el('label', { className: 'color' }, el('input', {
       type: 'color', value: ap.colores[k],
-      oninput: (ev) => { guardar({ colores: { ...ap.colores, [k]: ev.target.value } }); avisar() },
+      oninput: (ev) => { guardar({ colores: { ...ap.colores, [k]: ev.target.value } }); avisar(); lugarTemas.replaceChildren(...misTemas()) },
     }), COLORES[k])
     const control = (texto, k, max) => el('label', {}, texto, el('input', { type: 'range', min: 0, max, value: ap[k], oninput: (ev) => guardar({ [k]: Number(ev.target.value) }) }))
     const archivo = el('input', {
@@ -157,17 +209,16 @@ export function iniciarApariencia(el, boton) {
         }
       },
     })
+    const lugarTemas = el('div', { className: 'mios' }, misTemas())
     dlg.replaceChildren(
       el('div', { className: 'cab' }, el('h2', {}, 'Apariencia'), boton('Cerrar', () => dlg.close(), 'mini')),
       el('h3', {}, 'Temas'),
-      el('div', { className: 'temas' }, Object.entries(TEMAS).map(([nombre, t]) => {
-        const b = boton(nombre, () => { guardar({ colores: t }); pintar() })
-        b.style.cssText = `background:${t.panel};color:${t.txt};border-color:${t.oro}`
-        return b
-      })),
+      el('div', { className: 'temas' }, Object.entries(TEMAS).map(([nombre, t]) => muestra(nombre, t, mismosColores(t, ap.colores)))),
       el('h3', {}, 'Colores a tu gusto'),
       el('div', { className: 'colores' }, Object.keys(COLORES).map(color)),
       aviso,
+      el('h3', {}, 'Mis temas'),
+      lugarTemas,
       el('h3', {}, 'Imagen de fondo'),
       archivo,
       el('div', { className: 'temas' },
