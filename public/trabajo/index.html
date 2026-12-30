@@ -8,14 +8,20 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
 <title>Mi turno</title>
 <style>
+  /* Letras incluidas (licencias en letras/LICENCIAS.txt). */
+  @font-face { font-family:redondeada; src:url(letras/redondeada.woff2) format('woff2'); font-weight:200 1000; font-display:swap; }
+  @font-face { font-family:elegante; src:url(letras/elegante.woff2) format('woff2'); font-weight:200 900; font-display:swap; }
+  @font-face { font-family:digital; src:url(letras/digital.woff2) format('woff2'); font-weight:400; font-display:swap; }
+  @font-face { font-family:manuscrita; src:url(letras/manuscrita.woff2) format('woff2'); font-weight:400 700; font-display:swap; size-adjust:122%; }
+  @font-face { font-family:gruesa; src:url(letras/gruesa.woff2) format('woff2'); font-weight:100 900; font-display:swap; size-adjust:90%; }
   :root { --fondo:#101a2c; --panel:#1a2740; --panel2:#263756; --linea:#33466a; --txt:#f3f6fc; --mut:#adbcd8;
     --oro:#e8c36a; --trabajo:#4fc38a; --break:#f0b049; --issue:#f47c6c; --fuera:#a3b1cb;
-    --trabajo-t:#0d1524; --break-t:#0d1524; --issue-t:#0d1524; --fuera-t:#0d1524; --opaco:100%; --atenuar:.5; color-scheme:dark; }
+    --trabajo-t:#0d1524; --break-t:#0d1524; --issue-t:#0d1524; --fuera-t:#0d1524; --opaco:100%; --atenuar:.5; --letra:system-ui,sans-serif; --letra-reloj:system-ui,sans-serif; color-scheme:dark; }
   /* Los colores los cambia apariencia.js; los terminados en -t son el texto que va encima. */
   body { --e:var(--fuera); --et:var(--fuera-t); }
   body[data-e=trabajo] { --e:var(--trabajo); --et:var(--trabajo-t); } body[data-e=break] { --e:var(--break); --et:var(--break-t); } body[data-e=issue] { --e:var(--issue); --et:var(--issue-t); }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--fondo); color:var(--txt); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-variant-numeric:tabular-nums; }
+  body { margin:0; background:var(--fondo); color:var(--txt); font:1rem/1.5 var(--letra); font-variant-numeric:tabular-nums; font-variant-ligatures:no-contextual; }
   [hidden] { display:none !important; }
   header, main { max-width:1120px; margin:0 auto; padding:16px 24px; }
   header { display:flex; align-items:center; gap:12px; }
@@ -35,7 +41,7 @@
   main > * + * { margin-top:20px; }
   .reloj { border-top:6px solid var(--e); }
   .estado { color:var(--e); font-weight:700; font-size:1.15rem; }
-  .grande { font-size:clamp(3.2rem,9vw,5.6rem); line-height:1.1; font-weight:700; letter-spacing:-.03em; }
+  .grande { font-family:var(--letra-reloj); font-size:clamp(3.2rem,9vw,5.6rem); line-height:1.1; font-weight:700; letter-spacing:-.03em; }
   .botones { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
   .botones button { padding:14px 22px; font-size:1.1rem; }
   .cifras { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:14px; margin:20px 0 0; padding-top:16px; border-top:1px solid var(--linea); }
@@ -73,9 +79,10 @@
   #dlgApariencia .fin { margin-top:18px; }
   h3 { font-size:1rem; margin:18px 0 8px; }
   .temas { display:flex; flex-wrap:wrap; gap:8px; }
+  .elegido { border:2px solid var(--oro); }
   .mios { display:grid; gap:12px; }
   .mio { display:grid; gap:6px; } .mio > button { text-align:left; overflow-wrap:anywhere; }
-  .colores { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .colores { display:grid; grid-template-columns:repeat(auto-fit,minmax(8.8em,1fr)); gap:10px; }
   .color { display:flex; align-items:center; gap:10px; color:var(--txt); }
   .color input { width:40px; height:34px; padding:2px; flex:none; cursor:pointer; }
   input[type=range] { padding:0; accent-color:var(--oro); }

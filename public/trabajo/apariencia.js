@@ -1,4 +1,4 @@
-// Colores, temas e imagen de fondo. Se guardan en este navegador, aparte de las horas:
+// Colores, temas, letra e imagen de fondo. Se guardan en este navegador, aparte de las horas:
 // los colores en localStorage y la imagen en IndexedDB, que admite archivos grandes.
 
 export const COLORES = {
@@ -24,9 +24,22 @@ export const TEMAS = {
   Claro: { fondo: '#e9eef5', panel: '#ffffff', panel2: '#e1e9f4', linea: '#b9c7db', txt: '#15233a', mut: '#4d5f7c', oro: '#2f6fc4', trabajo: '#1b7048', break: '#8f5400', issue: '#b3261e', fuera: '#55647d' },
 }
 
+// Cada estilo tiene su archivo en letras/ y su @font-face en index.html.
+export const LETRAS = {
+  normal: { nombre: 'Normal', familia: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
+  redondeada: { nombre: 'Redondeada', familia: 'redondeada, sans-serif' },
+  elegante: { nombre: 'Elegante', familia: 'elegante, serif' },
+  digital: { nombre: 'Digital', familia: 'digital, monospace' },
+  manuscrita: { nombre: 'Manuscrita', familia: 'manuscrita, cursive' },
+  gruesa: { nombre: 'Gruesa', familia: 'gruesa, sans-serif' },
+}
+const TAMANOS = { pequeno: ['Pequeño', '87.5%'], normal: ['Normal', '100%'], grande: ['Grande', '118.75%'] }
+const LUGARES = { todo: ['Toda la página'], reloj: ['Solo el cronómetro'] }
+const LETRA_NORMAL = { estilo: 'normal', tamano: 'normal', donde: 'todo' }
+
 export const MAX_TEMAS = 4
-// temas: los que guarda la persona, [{ nombre, colores }].
-const ORIGINAL = { colores: TEMAS.Azul, temas: [], atenuar: 50, transparencia: 15, imagen: null }
+// temas: los que guarda la persona, [{ nombre, colores, letra }].
+const ORIGINAL = { colores: TEMAS.Azul, letra: LETRA_NORMAL, temas: [], atenuar: 50, transparencia: 15, imagen: null }
 const LLAVE = 'trabajo-apariencia'
 
 // ---------- Contraste ----------
@@ -45,6 +58,8 @@ export function contraste(a, b) {
 
 export const mismosColores = (a, b) => Object.keys(COLORES).every((k) => a[k] === b[k])
 
+const mismaLetra = (a, b) => Object.keys(LETRA_NORMAL).every((k) => a[k] === b[k])
+
 const encima = (hex) => (contraste(hex, '#0d1524') >= contraste(hex, '#ffffff') ? '#0d1524' : '#ffffff')
 
 // Combinaciones que se leen mal, para avisar.
@@ -57,7 +72,7 @@ export function dificiles(c) {
 function leer() {
   try {
     const g = JSON.parse(localStorage.getItem(LLAVE)) ?? {}
-    return { ...ORIGINAL, ...g, colores: { ...ORIGINAL.colores, ...g.colores } }
+    return { ...ORIGINAL, ...g, colores: { ...ORIGINAL.colores, ...g.colores }, letra: { ...LETRA_NORMAL, ...g.letra } }
   } catch {
     return { ...ORIGINAL }
   }
@@ -104,6 +119,11 @@ function aplicar() {
   raiz.colorScheme = luz(c.panel) > 0.3 ? 'light' : 'dark'
   raiz.setProperty('--opaco', `${ap.imagen ? 100 - ap.transparencia : 100}%`)
   raiz.setProperty('--atenuar', ap.atenuar / 100)
+  const { estilo, tamano, donde } = ap.letra
+  const familia = (LETRAS[estilo] ?? LETRAS.normal).familia
+  raiz.setProperty('--letra', donde === 'todo' ? familia : LETRAS.normal.familia)
+  raiz.setProperty('--letra-reloj', familia)
+  raiz.fontSize = TAMANOS[tamano][1]
   document.querySelector('meta[name=theme-color]').content = c.fondo
   if (ap.imagen !== imagenPuesta) ponerImagen()
 }
@@ -124,7 +144,7 @@ function guardar(cambios) {
   try {
     localStorage.setItem(LLAVE, JSON.stringify(ap))
   } catch {
-    alert('El navegador no pudo guardar los colores. Revisa que tenga espacio libre.')
+    alert('El navegador no pudo guardar la apariencia. Revisa que tenga espacio libre.')
   }
   aplicar()
 }
@@ -136,8 +156,9 @@ export function iniciarApariencia(el, boton) {
   ap = leer()
   aplicar()
 
-  function muestra(nombre, t, puesto) {
-    const b = boton((puesto ? '✓ ' : '') + nombre, () => { guardar({ colores: t }); pintar() })
+  // Los temas listos cambian solo los colores; los propios traen también su letra.
+  function muestra(nombre, t, puesto, letra) {
+    const b = boton((puesto ? '✓ ' : '') + nombre, () => { guardar({ colores: t, ...(letra && { letra }) }); pintar() })
     b.style.cssText = `background:${t.panel};color:${t.txt};border-color:${t.oro}`
     b.setAttribute('aria-pressed', puesto)
     return b
@@ -162,11 +183,12 @@ export function iniciarApariencia(el, boton) {
     const cambiarTema = (i, cambios) => guardar({ temas: ap.temas.map((t, j) => (j === i ? { ...t, ...cambios } : t)) })
     const filas = ap.temas.map((t, i) => {
       const colores = { ...ORIGINAL.colores, ...t.colores }
-      const puesto = mismosColores(colores, ap.colores)
-      const fila = el('div', { className: 'mio' }, muestra(t.nombre, colores, puesto), el('div', { className: 'temas' },
+      const letra = { ...LETRA_NORMAL, ...t.letra }
+      const puesto = mismosColores(colores, ap.colores) && mismaLetra(letra, ap.letra)
+      const fila = el('div', { className: 'mio' }, muestra(t.nombre, colores, puesto, letra), el('div', { className: 'temas' },
         !puesto && boton('Reemplazar', () => {
-          if (!confirm(`¿Cambiar los colores de "${t.nombre}" por los que ves ahora?`)) return
-          cambiarTema(i, { colores: ap.colores })
+          if (!confirm(`¿Cambiar los colores y la letra de "${t.nombre}" por los que ves ahora?`)) return
+          cambiarTema(i, { colores: ap.colores, letra: ap.letra })
           pintar()
         }, 'mini'),
         boton('Renombrar', () => pedirNombre(fila, t.nombre, (nombre) => cambiarTema(i, { nombre })), 'mini'),
@@ -179,10 +201,22 @@ export function iniciarApariencia(el, boton) {
     })
     const libres = MAX_TEMAS - ap.temas.length
     const nuevo = el('div', {}, libres > 0
-      ? boton('Guardar colores actuales', () => pedirNombre(nuevo, '', (nombre) => guardar({ temas: [...ap.temas, { nombre, colores: ap.colores }] })))
+      ? boton('Guardar tema actual', () => pedirNombre(nuevo, '', (nombre) => guardar({ temas: [...ap.temas, { nombre, colores: ap.colores, letra: ap.letra }] })))
       : el('p', { className: 'mut' }, 'Ya usaste los 4 espacios. Borra o reemplaza uno para guardar otro.'))
     return [...filas, nuevo]
   }
+
+  // Fila de botones para elegir una opción de la letra.
+  function opciones(titulo, k, lista, familia) {
+    return el('div', { role: 'group', 'aria-label': titulo }, el('p', { className: 'mut' }, titulo), el('div', { className: 'temas' }, Object.entries(lista).map(([valor, nombre]) => {
+      const puesto = ap.letra[k] === valor
+      const b = boton((puesto ? '✓ ' : '') + nombre, () => { guardar({ letra: { ...ap.letra, [k]: valor } }); pintar() }, puesto ? 'elegido' : '')
+      b.setAttribute('aria-pressed', puesto)
+      if (familia) b.style.fontFamily = LETRAS[valor].familia
+      return b
+    })))
+  }
+  const nombres = (lista) => Object.fromEntries(Object.entries(lista).map(([k, v]) => [k, v.nombre ?? v[0]]))
 
   function pintar(error = '') {
     const aviso = el('p', { className: 'error', role: 'status' })
@@ -209,6 +243,8 @@ export function iniciarApariencia(el, boton) {
         }
       },
     })
+    // Al redibujar, el teclado sigue en el mismo botón.
+    const enfocado = [...dlg.querySelectorAll('button')].indexOf(document.activeElement)
     const lugarTemas = el('div', { className: 'mios' }, misTemas())
     dlg.replaceChildren(
       el('div', { className: 'cab' }, el('h2', {}, 'Apariencia'), boton('Cerrar', () => dlg.close(), 'mini')),
@@ -217,6 +253,11 @@ export function iniciarApariencia(el, boton) {
       el('h3', {}, 'Colores a tu gusto'),
       el('div', { className: 'colores' }, Object.keys(COLORES).map(color)),
       aviso,
+      el('h3', {}, 'Letra'),
+      el('div', { className: 'mios' },
+        opciones('Estilo', 'estilo', nombres(LETRAS), true),
+        opciones('Tamaño', 'tamano', nombres(TAMANOS)),
+        opciones('Dónde se aplica', 'donde', nombres(LUGARES))),
       el('h3', {}, 'Mis temas'),
       lugarTemas,
       el('h3', {}, 'Imagen de fondo'),
@@ -234,6 +275,7 @@ export function iniciarApariencia(el, boton) {
       el('div', { className: 'fin' }, boton('Volver a los colores originales', () => { guardar({ colores: TEMAS.Azul }); pintar() })),
     )
     avisar()
+    if (enfocado >= 0) dlg.querySelectorAll('button')[enfocado]?.focus({ preventScroll: true })
   }
 
   document.getElementById('apariencia').onclick = () => {

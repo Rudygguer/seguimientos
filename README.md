@@ -62,7 +62,7 @@ Página aparte en `public/trabajo/` (sin dependencias) para llevar las horas del
 - Break y Sin Internet pausan el cronómetro y llevan su propia cuenta. El historial muestra también trabajado + break.
 - La meta de horas por día se edita en la página y se puede cambiar solo por hoy.
 - El break se cuenta siempre; si ese día se pone un límite, muestra cuánto queda o por cuánto se pasó.
-- **Apariencia:** temas listos, hasta 4 temas propios, colores a gusto e imagen de fondo con atenuado y transparencia.
+- **Apariencia:** temas listos, hasta 4 temas propios, colores a gusto, letra (estilo y tamaño; archivos en `letras/`) e imagen de fondo con atenuado y transparencia.
 - Cualquier hora se puede corregir a mano. Si faltó un logout, la página pide la hora.
 - Los datos se guardan solo en ese navegador (`localStorage`, y la imagen en IndexedDB, sin copia de respaldo) y la página abre sin Internet (`sw.js` propio).
 

@@ -1,7 +1,8 @@
 // Permite abrir el control de turno sin Internet.
 // Trae lo más nuevo; si no hay conexión o tarda demasiado, usa la copia guardada.
-const CACHE = 'trabajo-v2'
-const ARCHIVOS = ['./', './logica.js', './app.js', './apariencia.js', '../favicon.svg']
+const CACHE = 'trabajo-v3'
+const LETRAS = ['redondeada', 'elegante', 'digital', 'manuscrita', 'gruesa'].map((l) => `./letras/${l}.woff2`)
+const ARCHIVOS = [...LETRAS, './', './logica.js', './app.js', './apariencia.js', '../favicon.svg']
 const ESPERA = 2500
 
 self.addEventListener('install', (e) => {
