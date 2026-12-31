@@ -24,14 +24,43 @@ export const TEMAS = {
   Claro: { fondo: '#e9eef5', panel: '#ffffff', panel2: '#e1e9f4', linea: '#b9c7db', txt: '#15233a', mut: '#4d5f7c', oro: '#2f6fc4', trabajo: '#1b7048', break: '#8f5400', issue: '#b3261e', fuera: '#55647d' },
 }
 
-// Cada estilo tiene su archivo en letras/ y su @font-face en index.html.
+// Cada estilo tiene su archivo en letras/, su @font-face en letras/letras.css y su nombre en sw.js.
 export const LETRAS = {
-  normal: { nombre: 'Normal', familia: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
-  redondeada: { nombre: 'Redondeada', familia: 'redondeada, sans-serif' },
-  elegante: { nombre: 'Elegante', familia: 'elegante, serif' },
-  digital: { nombre: 'Digital', familia: 'digital, monospace' },
-  manuscrita: { nombre: 'Manuscrita', familia: 'manuscrita, cursive' },
-  gruesa: { nombre: 'Gruesa', familia: 'gruesa, sans-serif' },
+  // Sencillas
+  normal: { nombre: 'Normal', grupo: 'Sencillas', familia: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
+  redondeada: { nombre: 'Redondeada', grupo: 'Sencillas', familia: 'redondeada, sans-serif' },
+  moderna: { nombre: 'Moderna', grupo: 'Sencillas', familia: 'moderna, sans-serif' },
+  geometrica: { nombre: 'Geométrica', grupo: 'Sencillas', familia: 'geometrica, sans-serif' },
+  suave: { nombre: 'Suave', grupo: 'Sencillas', familia: 'suave, sans-serif' },
+  fina: { nombre: 'Fina', grupo: 'Sencillas', familia: 'fina, sans-serif' },
+  angosta: { nombre: 'Angosta', grupo: 'Sencillas', familia: 'angosta, sans-serif' },
+  burbuja: { nombre: 'Burbuja', grupo: 'Sencillas', familia: 'burbuja, sans-serif' },
+  // Elegantes
+  elegante: { nombre: 'Elegante', grupo: 'Elegantes', familia: 'elegante, serif' },
+  libro: { nombre: 'Libro', grupo: 'Elegantes', familia: 'libro, serif' },
+  revista: { nombre: 'Revista', grupo: 'Elegantes', familia: 'revista, serif' },
+  romana: { nombre: 'Romana', grupo: 'Elegantes', familia: 'romana, serif' },
+  titular: { nombre: 'Titular', grupo: 'Elegantes', familia: 'titular, serif' },
+  // Digitales
+  digital: { nombre: 'Digital', grupo: 'Digitales', familia: 'digital, monospace' },
+  futurista: { nombre: 'Futurista', grupo: 'Digitales', familia: 'futurista, monospace' },
+  codigo: { nombre: 'Código', grupo: 'Digitales', familia: 'codigo, monospace' },
+  terminal: { nombre: 'Terminal', grupo: 'Digitales', familia: 'terminal, monospace' },
+  videojuego: { nombre: 'Videojuego', grupo: 'Digitales', familia: 'videojuego, monospace' },
+  deportiva: { nombre: 'Deportiva', grupo: 'Digitales', familia: 'deportiva, monospace' },
+  // A mano
+  manuscrita: { nombre: 'Manuscrita', grupo: 'A mano', familia: 'manuscrita, cursive' },
+  cuaderno: { nombre: 'Cuaderno', grupo: 'A mano', familia: 'cuaderno, cursive' },
+  escolar: { nombre: 'Escolar', grupo: 'A mano', familia: 'escolar, cursive' },
+  cursiva: { nombre: 'Cursiva', grupo: 'A mano', familia: 'cursiva, cursive' },
+  pincel: { nombre: 'Pincel', grupo: 'A mano', familia: 'pincel, cursive' },
+  // Llamativas
+  gruesa: { nombre: 'Gruesa', grupo: 'Llamativas', familia: 'gruesa, sans-serif' },
+  divertida: { nombre: 'Divertida', grupo: 'Llamativas', familia: 'divertida, sans-serif' },
+  comic: { nombre: 'Cómic', grupo: 'Llamativas', familia: 'comic, sans-serif' },
+  cartel: { nombre: 'Cartel', grupo: 'Llamativas', familia: 'cartel, sans-serif' },
+  retro: { nombre: 'Retro', grupo: 'Llamativas', familia: 'retro, sans-serif' },
+  mayusculas: { nombre: 'Mayúsculas', grupo: 'Llamativas', familia: 'mayusculas, sans-serif' },
 }
 const TAMANOS = { pequeno: ['Pequeño', '87.5%'], normal: ['Normal', '100%'], grande: ['Grande', '118.75%'] }
 const LUGARES = { todo: ['Toda la página'], reloj: ['Solo el cronómetro'] }
@@ -207,16 +236,23 @@ export function iniciarApariencia(el, boton) {
   }
 
   // Fila de botones para elegir una opción de la letra.
-  function opciones(titulo, k, lista, familia) {
+  function opciones(titulo, k, lista) {
     return el('div', { role: 'group', 'aria-label': titulo }, el('p', { className: 'mut' }, titulo), el('div', { className: 'temas' }, Object.entries(lista).map(([valor, nombre]) => {
       const puesto = ap.letra[k] === valor
       const b = boton((puesto ? '✓ ' : '') + nombre, () => { guardar({ letra: { ...ap.letra, [k]: valor } }); pintar() }, puesto ? 'elegido' : '')
       b.setAttribute('aria-pressed', puesto)
-      if (familia) b.style.fontFamily = LETRAS[valor].familia
+      if (k === 'estilo') b.style.fontFamily = LETRAS[valor].familia
       return b
     })))
   }
-  const nombres = (lista) => Object.fromEntries(Object.entries(lista).map(([k, v]) => [k, v.nombre ?? v[0]]))
+  const nombres = (lista) => Object.fromEntries(Object.entries(lista).map(([k, v]) => [k, v[0]]))
+
+  // Los estilos van por grupos, en una lista que se desliza.
+  function listaLetras() {
+    const grupos = Object.groupBy(Object.entries(LETRAS), ([, l]) => l.grupo)
+    return el('div', { className: 'letras' }, Object.entries(grupos).map(([grupo, ls]) =>
+      opciones(grupo, 'estilo', Object.fromEntries(ls.map(([k, l]) => [k, l.nombre])))))
+  }
 
   function pintar(error = '') {
     const aviso = el('p', { className: 'error', role: 'status' })
@@ -245,6 +281,8 @@ export function iniciarApariencia(el, boton) {
     })
     // Al redibujar, el teclado sigue en el mismo botón.
     const enfocado = [...dlg.querySelectorAll('button')].indexOf(document.activeElement)
+    const bajada = dlg.querySelector('.letras')?.scrollTop ?? 0
+    const lista = listaLetras()
     const lugarTemas = el('div', { className: 'mios' }, misTemas())
     dlg.replaceChildren(
       el('div', { className: 'cab' }, el('h2', {}, 'Apariencia'), boton('Cerrar', () => dlg.close(), 'mini')),
@@ -255,7 +293,7 @@ export function iniciarApariencia(el, boton) {
       aviso,
       el('h3', {}, 'Letra'),
       el('div', { className: 'mios' },
-        opciones('Estilo', 'estilo', nombres(LETRAS), true),
+        lista,
         opciones('Tamaño', 'tamano', nombres(TAMANOS)),
         opciones('Dónde se aplica', 'donde', nombres(LUGARES))),
       el('h3', {}, 'Mis temas'),
@@ -275,6 +313,7 @@ export function iniciarApariencia(el, boton) {
       el('div', { className: 'fin' }, boton('Volver a los colores originales', () => { guardar({ colores: TEMAS.Azul }); pintar() })),
     )
     avisar()
+    lista.scrollTop = bajada
     if (enfocado >= 0) dlg.querySelectorAll('button')[enfocado]?.focus({ preventScroll: true })
   }
 

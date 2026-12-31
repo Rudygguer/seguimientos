@@ -109,7 +109,7 @@ function pintarReloj() {
   document.body.dataset.e = e
   $('reloj').replaceChildren(
     el('p', { className: 'estado' }, ESTADOS[e].titulo, pausa && (() => ` · ${L.duracion(Date.now() - ultima.t)}`)),
-    el('div', { className: 'grande' }, () => L.duracion(totHoy().trabajo)),
+    relojGrande(() => L.duracion(totHoy().trabajo)),
     el('p', { className: 'mut' }, 'Trabajado hoy', pausa && ' (en pausa)', ultima && ` · ${e === 'fuera' ? 'saliste' : 'desde'} ${horaTexto(ultima.t)}`),
     el('div', { className: 'botones' },
       ESTADOS[e].botones.map(([texto, nuevo], i) =>
@@ -117,6 +117,19 @@ function pintarReloj() {
       e === 'issue' && boton(ultima.nota ? 'Editar nota' : 'Agregar nota', () => formTramo(hoy(), marcas.length - 1))),
     cifras(totHoy),
   )
+}
+
+function relojGrande(fn) {
+  const caja = el('div', { className: 'grande', role: 'timer' })
+  let puesto
+  vivos.push({ nodo: caja, fn() {
+    const texto = fn()
+    if (texto === puesto) return
+    puesto = texto
+    caja.setAttribute('aria-label', texto)
+    caja.replaceChildren(...[...texto].map((c) => (c === ':' ? c : el('span', { className: 'n' }, c))))
+  } })
+  return caja
 }
 
 function cifras(tot) {

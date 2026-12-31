@@ -1,13 +1,26 @@
 // Permite abrir el control de turno sin Internet.
 // Trae lo más nuevo; si no hay conexión o tarda demasiado, usa la copia guardada.
-const CACHE = 'trabajo-v3'
-const LETRAS = ['redondeada', 'elegante', 'digital', 'manuscrita', 'gruesa'].map((l) => `./letras/${l}.woff2`)
-const ARCHIVOS = [...LETRAS, './', './logica.js', './app.js', './apariencia.js', '../favicon.svg']
+const CACHE = 'trabajo-v4'
+const LETRAS = [
+  'redondeada', 'moderna', 'geometrica', 'suave', 'fina', 'angosta',
+  'burbuja', 'elegante', 'libro', 'revista', 'romana', 'titular',
+  'digital', 'futurista', 'codigo', 'terminal', 'videojuego', 'deportiva',
+  'manuscrita', 'cuaderno', 'escolar', 'cursiva', 'pincel', 'gruesa',
+  'divertida', 'comic', 'cartel', 'retro', 'mayusculas',
+].map((l) => `./letras/${l}.woff2`)
+const ARCHIVOS = ['./letras/letras.css', './', './logica.js', './app.js', './apariencia.js', '../favicon.svg']
 const ESPERA = 2500
 
 self.addEventListener('install', (e) => {
   self.skipWaiting()
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'reload' })))))
+  const nuevos = (lista) => lista.map((a) => new Request(a, { cache: 'reload' }))
+  e.waitUntil(
+    caches.open(CACHE).then(async (c) => {
+      await c.addAll(nuevos(ARCHIVOS))
+      // Si alguna letra no baja, la página igual queda lista para usarse sin Internet.
+      await Promise.allSettled(nuevos(LETRAS).map((r) => c.add(r)))
+    }),
+  )
 })
 
 self.addEventListener('activate', (e) => {

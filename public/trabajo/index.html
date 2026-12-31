@@ -7,13 +7,8 @@
 <meta name="description" content="Control de turno: login, breaks, cortes de Internet e historial." />
 <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
 <title>Mi turno</title>
+<link rel="stylesheet" href="letras/letras.css" />
 <style>
-  /* Letras incluidas (licencias en letras/LICENCIAS.txt). */
-  @font-face { font-family:redondeada; src:url(letras/redondeada.woff2) format('woff2'); font-weight:200 1000; font-display:swap; }
-  @font-face { font-family:elegante; src:url(letras/elegante.woff2) format('woff2'); font-weight:200 900; font-display:swap; }
-  @font-face { font-family:digital; src:url(letras/digital.woff2) format('woff2'); font-weight:400; font-display:swap; }
-  @font-face { font-family:manuscrita; src:url(letras/manuscrita.woff2) format('woff2'); font-weight:400 700; font-display:swap; size-adjust:122%; }
-  @font-face { font-family:gruesa; src:url(letras/gruesa.woff2) format('woff2'); font-weight:100 900; font-display:swap; size-adjust:90%; }
   :root { --fondo:#101a2c; --panel:#1a2740; --panel2:#263756; --linea:#33466a; --txt:#f3f6fc; --mut:#adbcd8;
     --oro:#e8c36a; --trabajo:#4fc38a; --break:#f0b049; --issue:#f47c6c; --fuera:#a3b1cb;
     --trabajo-t:#0d1524; --break-t:#0d1524; --issue-t:#0d1524; --fuera-t:#0d1524; --opaco:100%; --atenuar:.5; --letra:system-ui,sans-serif; --letra-reloj:system-ui,sans-serif; color-scheme:dark; }
@@ -21,7 +16,7 @@
   body { --e:var(--fuera); --et:var(--fuera-t); }
   body[data-e=trabajo] { --e:var(--trabajo); --et:var(--trabajo-t); } body[data-e=break] { --e:var(--break); --et:var(--break-t); } body[data-e=issue] { --e:var(--issue); --et:var(--issue-t); }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--fondo); color:var(--txt); font:1rem/1.5 var(--letra); font-variant-numeric:tabular-nums; font-variant-ligatures:no-contextual; }
+  body { margin:0; background:var(--fondo); color:var(--txt); font:1rem/1.5 var(--letra); font-variant-numeric:lining-nums tabular-nums; font-variant-ligatures:no-contextual; }
   [hidden] { display:none !important; }
   header, main { max-width:1120px; margin:0 auto; padding:16px 24px; }
   header { display:flex; align-items:center; gap:12px; }
@@ -44,6 +39,8 @@
   .grande { font-family:var(--letra-reloj); font-size:clamp(3.2rem,9vw,5.6rem); line-height:1.1; font-weight:700; letter-spacing:-.03em; }
   .botones { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
   .botones button { padding:14px 22px; font-size:1.1rem; }
+  /* Cada número del reloj en su propia casilla: no se mueve aunque la letra tenga anchos distintos. */
+  .grande .n { display:inline-block; width:1ch; text-align:center; letter-spacing:0; }
   .cifras { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:14px; margin:20px 0 0; padding-top:16px; border-top:1px solid var(--linea); }
   .cifras dt { color:var(--mut); font-size:.9rem; } .cifras dd { margin:0; font-size:1.2rem; font-weight:600; }
   .cab { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px; } .cab h2 { flex:1; }
@@ -79,6 +76,7 @@
   #dlgApariencia .fin { margin-top:18px; }
   h3 { font-size:1rem; margin:18px 0 8px; }
   .temas { display:flex; flex-wrap:wrap; gap:8px; }
+  .letras { max-height:300px; overflow-y:auto; display:grid; gap:10px; padding:10px; border:1px solid var(--linea); border-radius:10px; }
   .elegido { border:2px solid var(--oro); }
   .mios { display:grid; gap:12px; }
   .mio { display:grid; gap:6px; } .mio > button { text-align:left; overflow-wrap:anywhere; }

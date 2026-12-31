@@ -1,0 +1,30 @@
+/* Letras incluidas en la página (licencias en LICENCIAS.txt). size-adjust empareja los tamaños. */
+@font-face { font-family: redondeada; src: url(redondeada.woff2) format('woff2'); font-weight: 200 1000; font-display: swap; size-adjust: 100%; }
+@font-face { font-family: moderna; src: url(moderna.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 110%; }
+@font-face { font-family: geometrica; src: url(geometrica.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 100%; }
+@font-face { font-family: suave; src: url(suave.woff2) format('woff2'); font-weight: 300 700; font-display: swap; size-adjust: 105%; }
+@font-face { font-family: fina; src: url(fina.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 102%; }
+@font-face { font-family: angosta; src: url(angosta.woff2) format('woff2'); font-weight: 200 700; font-display: swap; size-adjust: 95%; }
+@font-face { font-family: burbuja; src: url(burbuja.woff2) format('woff2'); font-weight: 300 700; font-display: swap; size-adjust: 97%; }
+@font-face { font-family: elegante; src: url(elegante.woff2) format('woff2'); font-weight: 200 900; font-display: swap; size-adjust: 100%; }
+@font-face { font-family: libro; src: url(libro.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 98%; }
+@font-face { font-family: revista; src: url(revista.woff2) format('woff2'); font-weight: 400 900; font-display: swap; size-adjust: 103%; }
+@font-face { font-family: romana; src: url(romana.woff2) format('woff2'); font-weight: 400 900; font-display: swap; size-adjust: 98%; }
+@font-face { font-family: titular; src: url(titular.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 108%; }
+@font-face { font-family: digital; src: url(digital.woff2) format('woff2'); font-weight: 400; font-display: swap; size-adjust: 100%; }
+@font-face { font-family: futurista; src: url(futurista.woff2) format('woff2'); font-weight: 400 900; font-display: swap; size-adjust: 90%; }
+@font-face { font-family: codigo; src: url(codigo.woff2) format('woff2'); font-weight: 100 800; font-display: swap; size-adjust: 88%; }
+@font-face { font-family: terminal; src: url(terminal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 125%; }
+@font-face { font-family: videojuego; src: url(videojuego.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 60%; }
+@font-face { font-family: deportiva; src: url(deportiva.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 93%; }
+@font-face { font-family: manuscrita; src: url(manuscrita.woff2) format('woff2'); font-weight: 400 700; font-display: swap; size-adjust: 122%; }
+@font-face { font-family: cuaderno; src: url(cuaderno.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 113%; }
+@font-face { font-family: escolar; src: url(escolar.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 102%; }
+@font-face { font-family: cursiva; src: url(cursiva.woff2) format('woff2'); font-weight: 400 700; font-display: swap; size-adjust: 112%; }
+@font-face { font-family: pincel; src: url(pincel.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 100%; }
+@font-face { font-family: gruesa; src: url(gruesa.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 90%; }
+@font-face { font-family: divertida; src: url(divertida.woff2) format('woff2'); font-weight: 300 700; font-display: swap; size-adjust: 105%; }
+@font-face { font-family: comic; src: url(comic.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 105%; }
+@font-face { font-family: cartel; src: url(cartel.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 106%; }
+@font-face { font-family: retro; src: url(retro.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 100%; }
+@font-face { font-family: mayusculas; src: url(mayusculas.woff2) format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 105%; }

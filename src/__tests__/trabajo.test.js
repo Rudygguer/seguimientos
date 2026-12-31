@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as L from '../../public/trabajo/logica.js'
-import { COLORES, TEMAS, dificiles } from '../../public/trabajo/apariencia.js'
+import { readFileSync, readdirSync } from 'node:fs'
+import { COLORES, LETRAS, TEMAS, dificiles } from '../../public/trabajo/apariencia.js'
 
 const D = '2026-12-14' // lunes
 const h = (t, d = D) => L.momento(d, t)
@@ -81,5 +82,12 @@ describe('apariencia', () => {
   it.each(Object.entries(TEMAS))('el tema %s tiene todos los colores y se lee bien', (_, t) => {
     expect(Object.keys(t).sort()).toEqual(Object.keys(COLORES).sort())
     expect(dificiles(t)).toEqual([])
+  })
+  it('cada letra tiene su archivo, su @font-face y su copia sin internet', () => {
+    const letras = Object.keys(LETRAS).filter((l) => l !== 'normal').sort()
+    const sacar = (archivo, re) => [...readFileSync(`public/trabajo/${archivo}`, 'utf8').matchAll(re)].map((m) => m[1]).sort()
+    expect(readdirSync('public/trabajo/letras').filter((f) => f.endsWith('.woff2')).map((f) => f.slice(0, -6)).sort()).toEqual(letras)
+    expect(sacar('letras/letras.css', /font-family: (\w+)/g)).toEqual(letras)
+    expect(sacar('sw.js', /(?<=^  .*)'([a-z]+)'(?=,)(?!, \()/gm)).toEqual(letras)
   })
 })
